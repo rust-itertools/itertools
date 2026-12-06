@@ -62,6 +62,13 @@ where
                 some_elt => return some_elt,
             }
         }
+        if Rc::strong_count(&self.rcbuffer) == 1 {
+            // Any entries left after serving our own backlog belonged to the dropped half.
+            if !buffer.backlog.is_empty() {
+                buffer.backlog = VecDeque::new();
+            }
+            return buffer.iter.next();
+        }
         match buffer.iter.next() {
             None => None,
             Some(elt) => {

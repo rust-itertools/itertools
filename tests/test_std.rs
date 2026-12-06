@@ -382,6 +382,33 @@ fn tee() {
 }
 
 #[test]
+fn tee_does_not_keep_items_for_a_dropped_half() {
+    use std::rc::Rc;
+
+    let item = Rc::new(());
+    let (mut ahead, behind) = (0..3).map(|_| Rc::clone(&item)).tee();
+    drop(ahead.next().unwrap());
+    assert_eq!(Rc::strong_count(&item), 2);
+
+    drop(behind);
+    drop(ahead.next().unwrap());
+    assert_eq!(Rc::strong_count(&item), 1);
+    assert_eq!(ahead.len(), 1);
+    drop(ahead.next().unwrap());
+    assert_eq!(Rc::strong_count(&item), 1);
+}
+
+#[test]
+fn tee_keeps_buffered_items_for_the_remaining_half() {
+    let (mut ahead, behind) = (0..4).tee();
+    assert_eq!(ahead.next(), Some(0));
+    assert_eq!(ahead.next(), Some(1));
+    drop(ahead);
+    assert_eq!(behind.len(), 4);
+    it::assert_equal(behind, 0..4);
+}
+
+#[test]
 fn test_rciter() {
     let xs = [0, 1, 1, 1, 2, 1, 3, 5, 6];
 
