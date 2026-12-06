@@ -53,6 +53,14 @@ where
     fn next_back(&mut self) -> Option<Self::Item> {
         self.iter.next_back().map(|i| self.f.call(i))
     }
+
+    fn rfold<Acc, Fold>(self, init: Acc, mut fold_f: Fold) -> Acc
+    where
+        Fold: FnMut(Acc, Self::Item) -> Acc,
+    {
+        let mut f = self.f;
+        self.iter.rfold(init, move |acc, v| fold_f(acc, f.call(v)))
+    }
 }
 
 impl<I, R> ExactSizeIterator for MapSpecialCase<I, R>
