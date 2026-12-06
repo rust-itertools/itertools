@@ -63,8 +63,8 @@ where
             }
         }
         if Rc::strong_count(&self.rcbuffer) == 1 {
-            // Any entries left after serving our own backlog belonged to the dropped half.
-            if !buffer.backlog.is_empty() {
+            // No reader can use the queue again. Free its storage even if we just drained it.
+            if buffer.backlog.capacity() != 0 {
                 buffer.backlog = VecDeque::new();
             }
             return buffer.iter.next();
