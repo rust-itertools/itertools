@@ -1252,6 +1252,17 @@ where
             None
         }
     }
+
+    fn rfold<Acc, G>(self, init: Acc, mut g: G) -> Acc
+    where
+        G: FnMut(Acc, Self::Item) -> Acc,
+    {
+        let mut f = self.f;
+        self.iter.rfold(init, move |acc, mut v| {
+            f(&mut v);
+            g(acc, v)
+        })
+    }
 }
 
 impl<I, F> FusedIterator for Update<I, F>
