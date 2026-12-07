@@ -1,4 +1,4 @@
-use std::iter::FromIterator;
+use std::iter::{FromIterator, FusedIterator};
 use std::marker::PhantomData;
 
 #[derive(Clone, Debug)]
@@ -66,6 +66,13 @@ where
 impl<I, R> ExactSizeIterator for MapSpecialCase<I, R>
 where
     I: ExactSizeIterator,
+    R: MapSpecialCaseFn<I::Item>,
+{
+}
+
+impl<I, R> FusedIterator for MapSpecialCase<I, R>
+where
+    I: FusedIterator,
     R: MapSpecialCaseFn<I::Item>,
 {
 }
