@@ -104,7 +104,12 @@ where
     type Item = T;
 
     fn next(&mut self) -> Option<Self::Item> {
-        T::collect_from_iter(&mut self.iter, &mut self.buf)
+        // Leftover items mean the (fused) iterator is exhausted: keep them for `into_buffer`.
+        if let Some(Some(_)) = self.buf.as_ref().first() {
+            None
+        } else {
+            T::collect_from_iter(&mut self.iter, &mut self.buf)
+        }
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
