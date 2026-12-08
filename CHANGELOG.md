@@ -48,7 +48,7 @@
 - Improved discoverability of `take_while_inclusive` (#972)
 - Improved documentation of `find_or_last` and `find_or_first` (#984)
 - Prevented exponentially large type sizes in `tuple_combinations` (#945)
-- Added `track_caller` attr for `asser_equal` (#976)
+- Added `track_caller` attr for `assert_equal` (#976)
 
 ### Notable Internal Changes
 - Fixed clippy lints (#956, #987, #1008)
@@ -283,7 +283,7 @@
   - Add `try_collect` method (#394)
   - Add `HomogeneousTuple` trait (#389)
   - Fix `combinations(0)` and `combinations_with_replacement(0)` (#383)
-  - Don't require `ParitalEq` to the `Item` of `DedupBy` (#397)
+  - Don't require `PartialEq` to the `Item` of `DedupBy` (#397)
   - Implement missing specializations on the `PutBack` adaptor and on the `MergeJoinBy` iterator (#372)
   - Add `position_*` methods (#412)
   - Derive `Hash` for `EitherOrBoth` (#417)
