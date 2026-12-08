@@ -23,6 +23,13 @@ fn tuples() {
     assert_eq!(None, iter.next());
     itertools::assert_equal(vec![4, 5], iter.into_buffer());
 
+    // The leftover items survive further calls to `next`.
+    let mut iter = v.iter().cloned().tuples::<(_, _, _)>();
+    assert_eq!(Some((1, 2, 3)), iter.next());
+    assert_eq!(None, iter.next());
+    assert_eq!(None, iter.next());
+    itertools::assert_equal(vec![4, 5], iter.into_buffer());
+
     let mut iter = v.iter().cloned().tuples();
     assert_eq!(Some((1, 2, 3, 4)), iter.next());
     assert_eq!(None, iter.next());

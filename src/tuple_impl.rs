@@ -104,6 +104,10 @@ where
     type Item = T;
 
     fn next(&mut self) -> Option<Self::Item> {
+        // Leftover items mean the (fused) iterator is exhausted: keep them for `into_buffer`.
+        if T::buffer_len(&self.buf) != 0 {
+            return None;
+        }
         T::collect_from_iter(&mut self.iter, &mut self.buf)
     }
 
