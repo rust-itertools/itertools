@@ -139,7 +139,7 @@ impl<I: fmt::Debug, F> fmt::Debug for Name4<I, F> {
 ### When/How to implement [`Clone`](https://doc.rust-lang.org/std/clone/trait.Clone.html)
 All our iterators should implement `Clone` when possible.
 
-Note that a mutable reference is never clonable so `struct Name<'a, I: 'a> { iter: &'a mut I }` can not implement `Clone`.
+Note that a mutable reference is never cloneable so `struct Name<'a, I: 'a> { iter: &'a mut I }` can not implement `Clone`.
 
 Derive `Clone` on a generic struct adds the bound `Clone` on each generic parameter.
 It might be an issue in which case you should manually implement it with our helper macro `clone_fields` (it defines the `clone` function calling `clone` on each field) and be careful about the bounds.
