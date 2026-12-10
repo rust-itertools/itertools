@@ -823,6 +823,32 @@ fn test_multipeek_peeking_next() {
 }
 
 #[test]
+fn test_multipeek_peeking_next_reject_without_prior_peek() {
+    use crate::it::PeekingNext;
+    let mut mp = multipeek(1..4);
+    assert_eq!(mp.peeking_next(|&x| x != 1), None);
+    assert_eq!(mp.peek(), Some(&1));
+    assert_eq!(mp.peek(), Some(&2));
+    assert_eq!(mp.next(), Some(1));
+}
+
+#[test]
+fn test_multipeek_peeking_take_while() {
+    let mut mp = multipeek(1..6);
+    it::assert_equal(mp.peeking_take_while(|&x| x < 3), vec![1, 2]);
+    assert_eq!(mp.peek(), Some(&3));
+    assert_eq!(mp.next(), Some(3));
+}
+
+#[test]
+fn test_multipeek_peeking_next_exhausted() {
+    use crate::it::PeekingNext;
+    let mut mp = multipeek(std::iter::empty::<u8>());
+    assert_eq!(mp.peeking_next(|_| true), None);
+    assert_eq!(mp.peek(), None);
+}
+
+#[test]
 fn test_repeat_n_peeking_next() {
     use crate::it::PeekingNext;
     let mut rn = repeat_n(0, 5);
