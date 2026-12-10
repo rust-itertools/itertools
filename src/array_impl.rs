@@ -1,3 +1,4 @@
+use crate::size_hint;
 use crate::Itertools;
 use std::iter::Fuse;
 
@@ -76,7 +77,35 @@ where
             },
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let hint = self.iter.size_hint();
+
+        if self.inner.is_some() {
+            hint
+        } else if N == 0 {
+            size_hint::add_scalar(hint, 1)
+        } else {
+            size_hint::sub_scalar(hint, N - 1)
+        }
+    }
 }
+
+// Zero-length windows can yield more than usize::MAX items.
+macro_rules! impl_array_windows_exact_size {
+    ($($n:literal),+) => {
+        $(
+            impl<I> ExactSizeIterator for ArrayWindows<I, $n>
+            where
+                I: ExactSizeIterator,
+                I::Item: Clone,
+            {
+            }
+        )+
+    };
+}
+
+impl_array_windows_exact_size!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
 
 pub fn array_windows<I, const N: usize>(iter: I) -> ArrayWindows<I, N>
 where
