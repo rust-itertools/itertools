@@ -1,4 +1,4 @@
-use std::iter::FromIterator;
+use std::iter::{FromIterator, FusedIterator};
 use std::marker::PhantomData;
 
 #[derive(Clone, Debug)]
@@ -70,6 +70,13 @@ where
 {
 }
 
+impl<I, R> FusedIterator for MapSpecialCase<I, R>
+where
+    I: FusedIterator,
+    R: MapSpecialCaseFn<I::Item>,
+{
+}
+
 /// An iterator adapter to apply a transformation within a nested `Result::Ok`.
 ///
 /// See [`.map_ok()`](crate::Itertools::map_ok) for more information.
@@ -134,5 +141,37 @@ pub fn map_into<I, R>(iter: I) -> MapInto<I, R> {
     MapSpecialCase {
         iter,
         f: MapSpecialCaseFnInto(PhantomData),
+    }
+}
+
+#[derive(Clone)]
+pub struct MapSpecialCaseFnUpdate<F>(F);
+
+impl<T, F: FnMut(&mut T)> MapSpecialCaseFn<T> for MapSpecialCaseFnUpdate<F> {
+    type Out = T;
+    fn call(&mut self, mut t: T) -> Self::Out {
+        (self.0)(&mut t);
+        t
+    }
+}
+
+impl<U> std::fmt::Debug for MapSpecialCaseFnUpdate<U> {
+    debug_fmt_fields!(MapSpecialCaseFnUpdate,);
+}
+
+/// An iterator adapter to apply a mutating function to each element before yielding it.
+///
+/// See [`.update()`](crate::Itertools::update) for more information.
+pub type Update<I, F> = MapSpecialCase<I, MapSpecialCaseFnUpdate<F>>;
+
+/// Create a new `Update` iterator.
+pub fn update<I, F>(iter: I, f: F) -> Update<I, F>
+where
+    I: Iterator,
+    F: FnMut(&mut I::Item),
+{
+    MapSpecialCase {
+        iter,
+        f: MapSpecialCaseFnUpdate(f),
     }
 }
