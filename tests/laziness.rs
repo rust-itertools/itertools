@@ -178,6 +178,9 @@ must_use_tests! {
     dedup_by {
         let _ = Panicking.dedup_by(|_, _| true);
     }
+    dedup_by_key {
+        let _ = Panicking.dedup_by_key(|_| 0);
+    }
     dedup_with_count {
         let _ = Panicking.dedup_with_count();
     }

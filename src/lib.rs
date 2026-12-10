@@ -95,9 +95,9 @@ pub mod structs {
     #[cfg(feature = "use_alloc")]
     pub use crate::adaptors::MultiProduct;
     pub use crate::adaptors::{
-        Batching, Coalesce, Dedup, DedupBy, DedupByWithCount, DedupWithCount, FilterMapOk,
-        FilterOk, Interleave, InterleaveShortest, MapInto, MapOk, Positions, Product, PutBack,
-        TakeWhileRef, TupleCombinations, Update, WhileSome,
+        Batching, Coalesce, Dedup, DedupBy, DedupByKey, DedupByWithCount, DedupWithCount,
+        FilterMapOk, FilterOk, Interleave, InterleaveShortest, MapInto, MapOk, Positions, Product,
+        PutBack, TakeWhileRef, TupleCombinations, Update, WhileSome,
     };
     pub use crate::all_equal_value_err::AllEqualValueError;
     pub use crate::array_impl::{ArrayWindows, CircularArrayWindows};
@@ -1516,6 +1516,29 @@ pub trait Itertools: Iterator {
         Cmp: FnMut(&Self::Item, &Self::Item) -> bool,
     {
         adaptors::dedup_by(self, cmp)
+    }
+
+    /// Remove duplicates from sections of consecutive elements that resolve to the same key.
+    /// If the iterator is sorted by that key, all keys will be unique.
+    ///
+    /// Iterator element type is `Self::Item`.
+    ///
+    /// This iterator is *fused*.
+    ///
+    /// ```
+    /// use itertools::Itertools;
+    ///
+    /// let data = vec![(0, 1.), (1, 1.), (0, 2.), (0, 3.), (1, 3.), (1, 2.), (2, 2.)];
+    /// itertools::assert_equal(data.into_iter().dedup_by_key(|x| x.1),
+    ///                         vec![(0, 1.), (0, 2.), (0, 3.), (1, 2.)]);
+    /// ```
+    fn dedup_by_key<F, K>(self, key: F) -> DedupByKey<Self, F>
+    where
+        Self: Sized,
+        F: FnMut(&Self::Item) -> K,
+        K: PartialEq,
+    {
+        adaptors::dedup_by_key(self, key)
     }
 
     /// Remove duplicates from sections of consecutive identical elements, while keeping a count of
