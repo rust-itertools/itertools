@@ -1347,6 +1347,31 @@ quickcheck! {
         true
     }
 
+    fn array_windows_size_hint_inexact(a: Iter<u8>) -> () {
+        assert!(correct_size_hint(a.clone().array_windows::<0>()));
+        assert!(correct_size_hint(a.clone().array_windows::<1>()));
+        assert!(correct_size_hint(a.clone().array_windows::<2>()));
+        assert!(correct_size_hint(a.clone().array_windows::<3>()));
+        assert!(correct_size_hint(a.array_windows::<13>()));
+    }
+
+    fn array_windows_size_hint_exact(a: Iter<u8, Exact>) -> () {
+        assert!(exact_size_for_this(a.clone().array_windows::<0>()));
+        assert!(exact_size(a.clone().array_windows::<1>()));
+        assert!(exact_size(a.clone().array_windows::<2>()));
+        assert!(exact_size(a.clone().array_windows::<3>()));
+        assert!(exact_size(a.clone().array_windows::<4>()));
+        assert!(exact_size(a.clone().array_windows::<5>()));
+        assert!(exact_size(a.clone().array_windows::<6>()));
+        assert!(exact_size(a.clone().array_windows::<7>()));
+        assert!(exact_size(a.clone().array_windows::<8>()));
+        assert!(exact_size(a.clone().array_windows::<9>()));
+        assert!(exact_size(a.clone().array_windows::<10>()));
+        assert!(exact_size(a.clone().array_windows::<11>()));
+        assert!(exact_size(a.clone().array_windows::<12>()));
+        assert!(exact_size_for_this(a.array_windows::<13>()));
+    }
+
     fn equal_circular_array_windows_0(a: Vec<u8>) -> bool {
         let x = a.iter().map(|_| [&0u8; 0] );
         let y = a.iter().circular_array_windows::<0>();
