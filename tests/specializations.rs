@@ -192,6 +192,10 @@ quickcheck! {
         test_specializations(&v.iter().dedup_by(PartialOrd::ge))
     }
 
+    fn dedup_by_key(v: Vec<u8>) -> () {
+        test_specializations(&v.iter().dedup_by_key(|x| *x / 4))
+    }
+
     fn dedup_with_count(v: Vec<u8>) -> () {
         test_specializations(&v.iter().dedup_with_count())
     }

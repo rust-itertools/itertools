@@ -286,6 +286,12 @@ bench_specializations! {
         }
         v.iter().dedup_by(PartialOrd::ge)
     }
+    dedup_by_key {
+        {
+            let v = black_box((0..32).flat_map(|x| [x; 32]).collect_vec());
+        }
+        v.iter().dedup_by_key(|x| *x / 2)
+    }
     dedup_with_count {
         {
             let v = black_box((0..32).flat_map(|x| [x; 32]).collect_vec());
