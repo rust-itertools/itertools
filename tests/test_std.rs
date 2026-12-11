@@ -418,6 +418,29 @@ fn tee() {
 }
 
 #[test]
+fn tee_fold_sole_reader() {
+    use std::rc::Rc;
+
+    let (mut first, second) = (0..4).map(Rc::new).tee();
+    first.next();
+    first.next();
+    drop(first);
+    let mut values = Vec::new();
+    second.for_each(|value| {
+        assert_eq!(Rc::strong_count(&value), 1);
+        values.push(*value);
+    });
+    assert_eq!(values, [0, 1, 2, 3]);
+}
+
+#[test]
+fn tee_fold_with_live_reader() {
+    let (first, mut second) = (0..4).tee();
+    first.for_each(|value| assert_eq!(second.next(), Some(value)));
+    assert_eq!(second.next(), None);
+}
+
+#[test]
 fn test_rciter() {
     let xs = [0, 1, 1, 1, 2, 1, 3, 5, 6];
 
