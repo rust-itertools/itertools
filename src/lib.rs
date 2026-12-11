@@ -705,10 +705,9 @@ pub trait Itertools: Iterator {
     /// allocations.  It needs allocations only if several group iterators
     /// are alive at the same time.
     ///
-    /// This type implements [`IntoIterator`] (it is **not** an iterator
-    /// itself), because the group iterators need to borrow from this
-    /// value. It should be stored in a local variable or temporary and
-    /// iterated.
+    /// `&ChunkBy` implements [`IntoIterator`]. Each group iterator borrows
+    /// from the `ChunkBy`, so pass a reference to functions that take an
+    /// `IntoIterator`.
     ///
     /// Iterator element type is `(K, Group)`: the group's key and the
     /// group iterator.
@@ -720,10 +719,9 @@ pub trait Itertools: Iterator {
     /// let data = vec![1, 3, -2, -2, 1, 0, 1, 2];
     /// // chunks:     |---->|------>|--------->|
     ///
-    /// // Note: The `&` is significant here, `ChunkBy` is iterable
-    /// // only by reference. You can also call `.into_iter()` explicitly.
+    /// let groups = data.into_iter().chunk_by(|elt| *elt >= 0);
     /// let mut data_grouped = Vec::new();
-    /// for (key, chunk) in &data.into_iter().chunk_by(|elt| *elt >= 0) {
+    /// for (key, chunk) in &groups {
     ///     data_grouped.push((key, chunk.collect()));
     /// }
     /// assert_eq!(data_grouped, vec![(true, vec![1, 3]), (false, vec![-2, -2]), (true, vec![1, 0, 1, 2])]);
@@ -756,9 +754,9 @@ pub trait Itertools: Iterator {
     /// determined by `size`. The last chunk will be shorter if there aren't
     /// enough elements.
     ///
-    /// `IntoChunks` is based on `ChunkBy`: it is iterable (implements
-    /// `IntoIterator`, **not** `Iterator`), and it only buffers if several
-    /// chunk iterators are alive at the same time.
+    /// `&IntoChunks` implements [`IntoIterator`]. Each chunk iterator borrows
+    /// from the `IntoChunks`, which only buffers if several chunk iterators
+    /// are alive at the same time.
     ///
     /// Iterator element type is `Chunk`, each chunk's iterator.
     ///
