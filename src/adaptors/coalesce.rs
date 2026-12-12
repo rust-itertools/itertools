@@ -72,6 +72,9 @@ where
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
+        if matches!(self.last, Some(None)) {
+            return (0, Some(0));
+        }
         let (low, hi) = size_hint::add_scalar(
             self.iter.size_hint(),
             usize::from(matches!(self.last, Some(Some(_)))),
