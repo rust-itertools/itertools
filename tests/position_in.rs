@@ -57,4 +57,16 @@ fn multi_call_position_in() {
     let mut iter = 0..8;
     assert_eq!(iter.position_in(3.., is_even), Some(4));
     itertools::assert_equal(iter, 5..8);
+
+    let mut iter = 0..8;
+    assert_eq!(iter.position_in(4..=4, is_even), Some(4));
+    itertools::assert_equal(iter, 5..8);
+
+    let mut iter = 0..8;
+    assert_eq!(iter.position_in(3..=3, is_even), None);
+    itertools::assert_equal(iter, 4..8);
+
+    let mut iter = 0..8;
+    assert_eq!(iter.position_in(3..3, is_even), None);
+    itertools::assert_equal(iter, 4..8);
 }

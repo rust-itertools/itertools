@@ -59,6 +59,8 @@ where
             ControlFlow::Break(None)
         } else if let Some(brk) = pred(acc, ele) {
             ControlFlow::Break(Some(brk))
+        } else if Some(acc + 1) == takes {
+            ControlFlow::Break(None)
         } else {
             ControlFlow::Continue(acc + 1)
         }
