@@ -46,7 +46,7 @@ impl<I: Iterator> Powerset<I> {
     /// Returns true if `k` has been incremented, false otherwise.
     fn increment_k(&mut self) -> bool {
         if self.combs.k() < self.combs.n() || self.combs.k() == 0 {
-            self.combs.reset(self.combs.k() + 1);
+            self.combs.increment_k_and_reset_pool();
             true
         } else {
             false
@@ -107,12 +107,12 @@ where
         let mut it = self.combs;
         if it.k() == 0 {
             init = it.by_ref().fold(init, &mut f);
-            it.reset(1);
+            it.increment_k_and_reset_pool();
         }
         init = it.by_ref().fold(init, &mut f);
         // n is now known for sure because k >= 1 and all k-combinations have been generated.
-        for k in it.k() + 1..=it.n() {
-            it.reset(k);
+        while it.k() < it.n() {
+            it.increment_k_and_reset_pool();
             init = it.by_ref().fold(init, &mut f);
         }
         init

@@ -8,7 +8,7 @@ mod coalesce;
 pub(crate) mod map;
 mod multi_product;
 pub use self::coalesce::*;
-pub use self::map::{map_into, map_ok, MapInto, MapOk};
+pub use self::map::{map_into, map_ok, update, MapInto, MapOk, Update};
 #[cfg(feature = "use_alloc")]
 pub use self::multi_product::*;
 
@@ -1157,117 +1157,5 @@ impl<I, F> FusedIterator for Positions<I, F>
 where
     I: FusedIterator,
     F: FnMut(I::Item) -> bool,
-{
-}
-
-/// An iterator adapter to apply a mutating function to each element before yielding it.
-///
-/// See [`.update()`](crate::Itertools::update) for more information.
-#[derive(Clone)]
-#[must_use = "iterator adaptors are lazy and do nothing unless consumed"]
-pub struct Update<I, F> {
-    iter: I,
-    f: F,
-}
-
-impl<I, F> fmt::Debug for Update<I, F>
-where
-    I: fmt::Debug,
-{
-    debug_fmt_fields!(Update, iter);
-}
-
-/// Create a new `Update` iterator.
-pub fn update<I, F>(iter: I, f: F) -> Update<I, F>
-where
-    I: Iterator,
-    F: FnMut(&mut I::Item),
-{
-    Update { iter, f }
-}
-
-impl<I, F> Iterator for Update<I, F>
-where
-    I: Iterator,
-    F: FnMut(&mut I::Item),
-{
-    type Item = I::Item;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if let Some(mut v) = self.iter.next() {
-            (self.f)(&mut v);
-            Some(v)
-        } else {
-            None
-        }
-    }
-
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        self.iter.size_hint()
-    }
-
-    fn fold<Acc, G>(self, init: Acc, mut g: G) -> Acc
-    where
-        G: FnMut(Acc, Self::Item) -> Acc,
-    {
-        let mut f = self.f;
-        self.iter.fold(init, move |acc, mut v| {
-            f(&mut v);
-            g(acc, v)
-        })
-    }
-
-    // if possible, re-use inner iterator specializations in collect
-    fn collect<C>(self) -> C
-    where
-        C: FromIterator<Self::Item>,
-    {
-        let mut f = self.f;
-        self.iter
-            .map(move |mut v| {
-                f(&mut v);
-                v
-            })
-            .collect()
-    }
-}
-
-impl<I, F> ExactSizeIterator for Update<I, F>
-where
-    I: ExactSizeIterator,
-    F: FnMut(&mut I::Item),
-{
-}
-
-impl<I, F> DoubleEndedIterator for Update<I, F>
-where
-    I: DoubleEndedIterator,
-    F: FnMut(&mut I::Item),
-{
-    fn next_back(&mut self) -> Option<Self::Item> {
-        if let Some(mut v) = self.iter.next_back() {
-            (self.f)(&mut v);
-            Some(v)
-        } else {
-            None
-        }
-    }
-
-    fn rfold<Acc, G>(self, init: Acc, mut g: G) -> Acc
-    where
-        G: FnMut(Acc, Self::Item) -> Acc,
-    {
-        let mut f = self.f;
-        self.iter.rfold(init, move |acc, mut v| {
-            f(&mut v);
-            g(acc, v)
-        })
-    }
-}
-
-impl<I, F> FusedIterator for Update<I, F>
-where
-    I: FusedIterator,
-    F: FnMut(&mut I::Item),
 {
 }
