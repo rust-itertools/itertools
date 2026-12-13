@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.16.0
+
+### Breaking
+- Implement `Update` in terms of `MapSpecialCase`
+- Take consuming key in `position_{min,max,minmax}_by_key()`
+- Derive `Copy` for `EitherOrBoth`
+
+### Added
+- Implement `FusedIterator` for `MapSpecialCase`
+- Implement `ExactSizeIterator` for `ArrayWindows`
+- Add `dedup_by_key`
+- Implement `DoubleEndedIterator` for `ZipEq`
+
+### Changed
+- Deprecate `fold_while` (use `try_fold` instead)
+- Deprecate `while_some` (use `map_while` instead)
+- Only implement FusedIterator for TakeWhileInclusive when the inner iterator is fused (#1088)
+
+### Notable Internal Changes
+- Compute each key only once in `position_{min,max,minmax}_by_key`
+
 ## 0.15.0
 
 ### Breaking
