@@ -62,6 +62,44 @@ fn product3() {
 }
 
 #[test]
+fn product_fold_shared_right() {
+    let mut polled = 0;
+    let items = (0..)
+        .inspect(|_| {
+            polled += 1;
+            assert!(
+                polled < 10,
+                "left iterator polled past empty right iterator"
+            );
+        })
+        .cartesian_product(rciter([10, 20]))
+        .fold(Vec::new(), |mut acc, item| {
+            acc.push(item);
+            acc
+        });
+    assert_eq!(items, vec![(0, 10), (0, 20)]);
+    assert_eq!(polled, 1);
+
+    let mut polled = 0;
+    let mut prod = (0..)
+        .inspect(|_| {
+            polled += 1;
+            assert!(
+                polled < 10,
+                "left iterator polled past empty right iterator"
+            );
+        })
+        .cartesian_product(rciter([10, 20]));
+    assert_eq!(prod.next(), Some((0, 10)));
+    let rest = prod.fold(Vec::new(), |mut acc, item| {
+        acc.push(item);
+        acc
+    });
+    assert_eq!(rest, vec![(0, 20)]);
+    assert_eq!(polled, 1);
+}
+
+#[test]
 fn interleave_shortest() {
     let v0: Vec<i32> = vec![0, 2, 4];
     let v1: Vec<i32> = vec![1, 3, 5, 7];
