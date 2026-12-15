@@ -499,6 +499,68 @@ quickcheck! {
     }
 }
 
+#[derive(Clone)]
+struct WithGaps<T, const N: usize>(std::array::IntoIter<Option<T>, N>);
+
+impl<T, const N: usize> Iterator for WithGaps<T, N> {
+    type Item = T;
+
+    fn next(&mut self) -> Option<T> {
+        self.0.next().flatten()
+    }
+}
+
+impl<T, const N: usize> DoubleEndedIterator for WithGaps<T, N> {
+    fn next_back(&mut self) -> Option<T> {
+        self.0.next_back().flatten()
+    }
+}
+
+#[test]
+fn flatten_ok_fold_with_buffered_back_and_outer_gap() {
+    let mut it = WithGaps(IntoIterator::into_iter([
+        Some(Ok([0, 1])),
+        None,
+        Some(Err('x')),
+        Some(Ok([4, 5])),
+    ]))
+    .flatten_ok();
+    assert_eq!(it.next_back(), Some(Ok(5)));
+    let expected = [Ok(0), Ok(1), Ok(4), Err('x')];
+    assert_eq!(Unspecialized(it.clone()).collect::<Vec<_>>(), expected);
+    assert_eq!(
+        it.fold(Vec::new(), |mut items, item| {
+            items.push(item);
+            items
+        }),
+        expected
+    );
+}
+
+#[test]
+fn flatten_ok_rfold_with_buffered_front_and_outer_gap() {
+    let mut it = WithGaps(IntoIterator::into_iter([
+        Some(Ok([0, 1])),
+        Some(Err('x')),
+        None,
+        Some(Ok([4, 5])),
+    ]))
+    .flatten_ok();
+    assert_eq!(it.next(), Some(Ok(0)));
+    let expected = [Ok(5), Ok(4), Ok(1), Err('x')];
+    assert_eq!(
+        Unspecialized(it.clone()).rev().collect::<Vec<_>>(),
+        expected
+    );
+    assert_eq!(
+        it.rfold(Vec::new(), |mut items, item| {
+            items.push(item);
+            items
+        }),
+        expected
+    );
+}
+
 quickcheck! {
     // TODO Replace this function by a normal call to test_specializations
     fn process_results(v: Vec<Result<u8, u8>>) -> () {

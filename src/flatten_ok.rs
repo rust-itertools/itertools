@@ -72,27 +72,25 @@ where
         }
     }
 
-    fn fold<B, F>(self, init: B, mut f: F) -> B
+    fn fold<B, F>(mut self, init: B, mut f: F) -> B
     where
         Self: Sized,
         F: FnMut(B, Self::Item) -> B,
     {
+        if self.inner_back.is_some() {
+            return std::iter::from_fn(|| self.next()).fold(init, f);
+        }
+
         // Front
-        let mut acc = match self.inner_front {
+        let acc = match self.inner_front {
             Some(x) => x.fold(init, |a, o| f(a, Ok(o))),
             None => init,
         };
 
-        acc = self.iter.fold(acc, |acc, x| match x {
+        self.iter.fold(acc, |acc, x| match x {
             Ok(it) => it.into_iter().fold(acc, |a, o| f(a, Ok(o))),
             Err(e) => f(acc, Err(e)),
-        });
-
-        // Back
-        match self.inner_back {
-            Some(x) => x.fold(acc, |a, o| f(a, Ok(o))),
-            None => acc,
-        }
+        })
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
@@ -154,27 +152,25 @@ where
         }
     }
 
-    fn rfold<B, F>(self, init: B, mut f: F) -> B
+    fn rfold<B, F>(mut self, init: B, mut f: F) -> B
     where
         Self: Sized,
         F: FnMut(B, Self::Item) -> B,
     {
+        if self.inner_front.is_some() {
+            return std::iter::from_fn(|| self.next_back()).fold(init, f);
+        }
+
         // Back
-        let mut acc = match self.inner_back {
+        let acc = match self.inner_back {
             Some(x) => x.rfold(init, |a, o| f(a, Ok(o))),
             None => init,
         };
 
-        acc = self.iter.rfold(acc, |acc, x| match x {
+        self.iter.rfold(acc, |acc, x| match x {
             Ok(it) => it.into_iter().rfold(acc, |a, o| f(a, Ok(o))),
             Err(e) => f(acc, Err(e)),
-        });
-
-        // Front
-        match self.inner_front {
-            Some(x) => x.rfold(acc, |a, o| f(a, Ok(o))),
-            None => acc,
-        }
+        })
     }
 }
 
