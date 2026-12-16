@@ -2466,6 +2466,35 @@ pub trait Itertools: Iterator {
         })
         .or(prev)
     }
+
+    /// Return the first matching element, or the last element if none match.
+    /// Return `None` for an empty iterator.
+    ///
+    /// Unlike [`find_or_last`](Self::find_or_last), this skips the predicate
+    /// on the last element because it will be returned either way. Peeking
+    /// may pull the next element from the underlying iterator, but it remains
+    /// available through the peeking iterator after a match.
+    ///
+    /// ```
+    /// use itertools::Itertools;
+    ///
+    /// let mut iter = (1..=4).peekable();
+    /// assert_eq!(iter.peeking_find_or_last(|&x| x > 1), Some(2));
+    /// assert_eq!(iter.next(), Some(3));
+    /// assert_eq!(iter.peeking_find_or_last(|_| unreachable!()), Some(4));
+    /// ```
+    fn peeking_find_or_last<P>(&mut self, mut predicate: P) -> Option<Self::Item>
+    where
+        Self: Sized + PeekingNext,
+        P: FnMut(&Self::Item) -> bool,
+    {
+        let mut candidate = self.next()?;
+        while let Some(next) = self.peeking_next(|_| !predicate(&candidate)) {
+            candidate = next;
+        }
+        Some(candidate)
+    }
+
     /// Find the value of the first element satisfying a predicate or return the first element, if any.
     ///
     /// The iterator is not advanced past the first element found.
