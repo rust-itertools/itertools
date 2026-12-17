@@ -398,3 +398,12 @@ fn collect_array() {
     let iter = v.iter().cloned();
     assert_eq!(iter.collect_array::<2>(), None);
 }
+
+#[test]
+fn peek_nth_usize_max() {
+    let mut iter = itertools::peek_nth([1, 2, 3]);
+    assert_eq!(iter.peek_nth(usize::MAX), None);
+    assert_eq!(iter.peek_nth_mut(usize::MAX), None);
+    // The iterator is untouched.
+    assert_eq!(iter.next(), Some(1));
+}
