@@ -160,6 +160,27 @@ bench_specializations! {
         }
         v.iter().batching(Iterator::next)
     }
+    array_windows2 {
+        ExactSizeIterator
+        {
+            let v = black_box(vec![0; 1024]);
+        }
+        v.iter().array_windows::<2>()
+    }
+    array_windows3 {
+        ExactSizeIterator
+        {
+            let v = black_box(vec![0; 1024]);
+        }
+        v.iter().array_windows::<3>()
+    }
+    array_windows4 {
+        ExactSizeIterator
+        {
+            let v = black_box(vec![0; 1024]);
+        }
+        v.iter().array_windows::<4>()
+    }
     tuple_windows1 {
         ExactSizeIterator
         {
