@@ -78,6 +78,23 @@ where
         }
     }
 
+    fn fold<B, F>(mut self, mut acc: B, mut f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        if self.inner.is_none() {
+            match self.next() {
+                Some(first) => acc = f(acc, first),
+                None => return acc,
+            }
+        }
+        let mut inner = self.inner.unwrap();
+        self.iter.fold(acc, |acc, item| {
+            inner.add_to_buffer(item);
+            f(acc, inner.make_window())
+        })
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         let hint = self.iter.size_hint();
 
