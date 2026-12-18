@@ -241,6 +241,29 @@ where
             }
         }
     }
+
+    fn fold<B, F>(mut self, mut acc: B, mut f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        if self.inner.is_none() {
+            match self.next() {
+                Some(first) => acc = f(acc, first),
+                None => return acc,
+            }
+        }
+        let mut inner = self.inner.unwrap();
+        // Short inputs and partially consumed windows may have already
+        // used some of the prefix. Width zero needs no wraparound.
+        let tail = &inner.prefix[inner.prefix_pos..N.saturating_sub(1)];
+        let window = &mut inner.arraywin;
+        self.iter
+            .chain(tail.iter().cloned())
+            .fold(acc, |acc, item| {
+                window.add_to_buffer(item);
+                f(acc, window.make_window())
+            })
+    }
 }
 
 pub fn circular_array_windows<I, const N: usize>(iter: I) -> CircularArrayWindows<I, N>
