@@ -1274,6 +1274,30 @@ fn permutations_zero() {
 }
 
 #[test]
+fn permutations_zero_count_preserves_source() {
+    let mut source = 0..3;
+    assert_eq!(source.by_ref().permutations(0).count(), 1);
+    assert_eq!(source.next(), Some(0));
+}
+
+#[test]
+fn permutations_zero_count_after_next_preserves_source() {
+    let mut source = 0..3;
+    let mut it = source.by_ref().permutations(0);
+    assert_eq!(it.next(), Some(vec![]));
+    assert_eq!(it.count(), 0);
+    assert_eq!(source.next(), Some(0));
+}
+
+#[test]
+fn permutations_zero_size_hint_on_infinite_input() {
+    let mut it = std::iter::repeat(()).permutations(0);
+    assert_eq!(it.size_hint(), (1, Some(1)));
+    assert_eq!(it.next(), Some(vec![]));
+    assert_eq!(it.size_hint(), (0, Some(0)));
+}
+
+#[test]
 fn permutations_range_count() {
     for n in 0..=4 {
         for k in 0..=4 {
