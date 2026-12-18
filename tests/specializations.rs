@@ -519,15 +519,27 @@ impl<T, const N: usize> DoubleEndedIterator for WithGaps<T, N> {
 #[test]
 fn flatten_ok_fold_with_buffered_back_and_outer_gap() {
     let mut it = WithGaps(IntoIterator::into_iter([
-        Some(Ok([0, 1])),
+        Some(Ok([0, 1, 2])),
+        Some(Err('a')),
         None,
         Some(Err('x')),
-        Some(Ok([4, 5])),
+        Some(Ok([4, 5, 6])),
     ]))
     .flatten_ok();
-    assert_eq!(it.next_back(), Some(Ok(5)));
-    let expected = [Ok(0), Ok(1), Ok(4), Err('x')];
-    assert_eq!(Unspecialized(it.clone()).collect::<Vec<_>>(), expected);
+    assert_eq!(it.next_back(), Some(Ok(6)));
+    let expected = [Ok(0), Ok(1), Ok(2), Err('a'), Ok(4), Ok(5)];
+    let mut repeated = it.clone();
+    for item in expected {
+        assert_eq!(repeated.next(), Some(item));
+    }
+    assert_eq!((repeated.next(), repeated.next_back()), (None, None));
+
+    let mut alternating = it.clone();
+    for item in &expected[..5] {
+        assert_eq!(alternating.next(), Some(*item));
+    }
+    assert_eq!(alternating.next_back(), Some(Ok(5)));
+    assert_eq!(alternating.next(), None);
     assert_eq!(
         it.fold(Vec::new(), |mut items, item| {
             items.push(item);
@@ -540,18 +552,27 @@ fn flatten_ok_fold_with_buffered_back_and_outer_gap() {
 #[test]
 fn flatten_ok_rfold_with_buffered_front_and_outer_gap() {
     let mut it = WithGaps(IntoIterator::into_iter([
-        Some(Ok([0, 1])),
+        Some(Ok([0, 1, 2])),
         Some(Err('x')),
         None,
-        Some(Ok([4, 5])),
+        Some(Err('a')),
+        Some(Ok([4, 5, 6])),
     ]))
     .flatten_ok();
     assert_eq!(it.next(), Some(Ok(0)));
-    let expected = [Ok(5), Ok(4), Ok(1), Err('x')];
-    assert_eq!(
-        Unspecialized(it.clone()).rev().collect::<Vec<_>>(),
-        expected
-    );
+    let expected = [Ok(6), Ok(5), Ok(4), Err('a'), Ok(2), Ok(1)];
+    let mut repeated = it.clone();
+    for item in expected {
+        assert_eq!(repeated.next_back(), Some(item));
+    }
+    assert_eq!((repeated.next_back(), repeated.next()), (None, None));
+
+    let mut alternating = it.clone();
+    for item in &expected[..5] {
+        assert_eq!(alternating.next_back(), Some(*item));
+    }
+    assert_eq!(alternating.next(), Some(Ok(1)));
+    assert_eq!(alternating.next_back(), None);
     assert_eq!(
         it.rfold(Vec::new(), |mut items, item| {
             items.push(item);
@@ -559,6 +580,22 @@ fn flatten_ok_rfold_with_buffered_front_and_outer_gap() {
         }),
         expected
     );
+}
+
+#[test]
+fn flatten_ok_discards_non_fused_inner_tails() {
+    let it = IntoIterator::into_iter([
+        Ok(WithGaps(IntoIterator::into_iter([Some(1), None, Some(3)]))),
+        Err('a'),
+        Ok(WithGaps(IntoIterator::into_iter([Some(4), None, Some(6)]))),
+    ])
+    .flatten_ok();
+    let forward = [Ok(1), Err('a'), Ok(4)];
+    let reverse = [Ok(6), Err('a'), Ok(3)];
+    assert_eq!(Unspecialized(it.clone()).collect::<Vec<_>>(), forward);
+    assert_eq!(it.clone().collect::<Vec<_>>(), forward);
+    assert_eq!(Unspecialized(it.clone()).rev().collect::<Vec<_>>(), reverse);
+    assert_eq!(it.rev().collect::<Vec<_>>(), reverse);
 }
 
 quickcheck! {
