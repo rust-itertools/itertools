@@ -263,25 +263,13 @@ where
 }
 
 impl<I: Iterator> Combinations<I> {
-    /// Resets this `Combinations` back to an initial state for combinations of length
-    /// `k` over the same pool data source. If `k` is larger than the current length
-    /// of the data pool an attempt is made to prefill the pool so that it holds `k`
-    /// elements.
-    pub(crate) fn reset(&mut self, k: usize) {
+    pub(crate) fn increment_k_and_reset_pool(&mut self) {
         self.first = true;
-
-        if k < self.indices.len() {
-            self.indices.truncate(k);
-            for i in 0..k {
-                self.indices[i] = i;
-            }
-        } else {
-            for i in 0..self.indices.len() {
-                self.indices[i] = i;
-            }
-            self.indices.extend(self.indices.len()..k);
-            self.pool.prefill(k);
+        for i in 0..self.indices.len() {
+            self.indices[i] = i;
         }
+        self.indices.push(self.indices.len());
+        self.pool.prefill(self.indices.len());
     }
 }
 

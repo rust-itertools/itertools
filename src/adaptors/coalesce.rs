@@ -220,6 +220,36 @@ where
     }
 }
 
+/// An iterator adaptor that removes repeated duplicates, determining equality using a key extraction function.
+///
+/// See [`.dedup_by_key()`](crate::Itertools::dedup_by_key) for more information.
+pub type DedupByKey<I, F> = DedupBy<I, DedupKey<F>>;
+
+#[derive(Clone)]
+pub struct DedupKey<F>(F);
+
+impl<F> fmt::Debug for DedupKey<F> {
+    debug_fmt_fields!(DedupKey,);
+}
+
+impl<T, K, F> DedupPredicate<T> for DedupKey<F>
+where
+    K: PartialEq,
+    F: FnMut(&T) -> K,
+{
+    fn dedup_pair(&mut self, a: &T, b: &T) -> bool {
+        (self.0)(a) == (self.0)(b)
+    }
+}
+
+/// Create a new `DedupByKey`.
+pub fn dedup_by_key<I, F>(iter: I, key: F) -> DedupByKey<I, F>
+where
+    I: Iterator,
+{
+    dedup_by(iter, DedupKey(key))
+}
+
 /// An iterator adaptor that removes repeated duplicates.
 ///
 /// See [`.dedup()`](crate::Itertools::dedup) for more information.

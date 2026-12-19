@@ -16,11 +16,11 @@ fn zip_longest_fused() {
 
 #[test]
 fn test_zip_longest_size_hint() {
-    let c = (1..10).cycle();
+    let ones = std::iter::repeat(1);
     let v: &[_] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     let v2 = &[10, 11, 12];
 
-    assert_eq!(c.zip_longest(v.iter()).size_hint(), (usize::MAX, None));
+    assert_eq!(ones.zip_longest(v.iter()).size_hint(), (usize::MAX, None));
 
     assert_eq!(v.iter().zip_longest(v2.iter()).size_hint(), (10, Some(10)));
 }
