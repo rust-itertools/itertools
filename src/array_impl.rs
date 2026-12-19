@@ -28,6 +28,13 @@ struct ArrayWindowsInner<T: Clone, const N: usize> {
 }
 
 impl<T: Clone, const N: usize> ArrayWindowsInner<T, N> {
+    fn new(iter: &mut impl Iterator<Item = T>) -> Option<Self> {
+        Some(Self {
+            window: iter.next_array()?,
+            window_start: 0,
+        })
+    }
+
     /// Replace the least recent item in `window` with a new
     /// item.
     fn add_to_buffer(&mut self, item: T) {
@@ -52,22 +59,12 @@ where
 
     fn next(&mut self) -> Option<[I::Item; N]> {
         match &mut self.inner {
-            // Initialisation code, when next() is called for the first time
-            None => match self.iter.next_array() {
-                None => {
-                    // The input iterator was completely empty
-                    None
-                }
-                Some(buf) => {
-                    let inner = ArrayWindowsInner {
-                        window: buf,
-                        window_start: 0,
-                    };
-                    let window = inner.make_window();
-                    self.inner = Some(inner);
-                    Some(window)
-                }
-            },
+            None => {
+                let inner = ArrayWindowsInner::new(&mut self.iter)?;
+                let window = inner.make_window();
+                self.inner = Some(inner);
+                Some(window)
+            }
             Some(inner) => match self.iter.next() {
                 Some(item) => {
                     inner.add_to_buffer(item);
@@ -76,6 +73,26 @@ where
                 None => None,
             },
         }
+    }
+
+    fn fold<B, F>(mut self, mut acc: B, mut f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        let mut inner = match self.inner {
+            Some(inner) => inner,
+            None => match ArrayWindowsInner::new(&mut self.iter) {
+                Some(inner) => {
+                    acc = f(acc, inner.make_window());
+                    inner
+                }
+                None => return acc,
+            },
+        };
+        self.iter.fold(acc, |acc, item| {
+            inner.add_to_buffer(item);
+            f(acc, inner.make_window())
+        })
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
