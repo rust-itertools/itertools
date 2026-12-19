@@ -94,6 +94,95 @@ fn product_temporary() {
 }
 
 #[test]
+fn product_fold_empty_right() {
+    let mut polled = 0;
+    let count = (0..)
+        .inspect(|_| {
+            polled += 1;
+            assert!(polled < 10, "left iterator polled when right is empty");
+        })
+        .cartesian_product(iter::empty::<i32>())
+        .count();
+    assert_eq!(count, 0);
+    assert_eq!(polled, 0);
+
+    let mut left = [1, 2, 3].iter().copied();
+    assert_eq!(
+        left.by_ref()
+            .cartesian_product(iter::empty::<i32>())
+            .fold(42, |acc, _| acc + 1),
+        42
+    );
+    assert_eq!(left.next(), Some(1));
+
+    let mut polled = 0;
+    let count = iproduct!(
+        (0..).inspect(|_| {
+            polled += 1;
+            assert!(polled < 10, "left iterator polled when right is empty");
+        }),
+        0..3,
+        iter::empty::<i32>()
+    )
+    .count();
+    assert_eq!(count, 0);
+    assert_eq!(polled, 0);
+}
+
+#[test]
+fn product_fold_non_fused() {
+    #[derive(Clone)]
+    struct NonFused<'a> {
+        items: &'a [Option<u8>],
+        pos: usize,
+    }
+
+    impl Iterator for NonFused<'_> {
+        type Item = u8;
+
+        fn next(&mut self) -> Option<u8> {
+            let item = self.items.get(self.pos).copied().flatten();
+            if self.pos < self.items.len() {
+                self.pos += 1;
+            }
+            item
+        }
+    }
+
+    type Case<'a> = (&'a [Option<u8>], &'a [Option<u8>]);
+    let cases: &[Case<'_>] = &[
+        (&[Some(0), None, Some(1)], &[Some(10)]),
+        (&[Some(0), None, Some(1)], &[Some(10), Some(20)]),
+        (&[Some(0), Some(1)], &[None, Some(10)]),
+        (&[Some(0), None, Some(1)], &[None, Some(10), None, Some(20)]),
+    ];
+
+    for &(a_items, b_items) in cases {
+        let mut prod = NonFused {
+            items: a_items,
+            pos: 0,
+        }
+        .cartesian_product(NonFused {
+            items: b_items,
+            pos: 0,
+        });
+        for _ in 0..8 {
+            let mut expected_count = 0usize;
+            let mut expected_sum = 0usize;
+            for (x, y) in prod.clone() {
+                expected_count += 1;
+                expected_sum = expected_sum * 31 + usize::from(x) * 7 + usize::from(y);
+            }
+            let (got_count, got_sum) = prod.clone().fold((0usize, 0usize), |(c, s), (x, y)| {
+                (c + 1, s * 31 + usize::from(x) * 7 + usize::from(y))
+            });
+            assert_eq!((got_count, got_sum), (expected_count, expected_sum));
+            prod.next();
+        }
+    }
+}
+
+#[test]
 fn izip_macro() {
     let mut zip = izip!(2..3);
     assert!(zip.next() == Some(2));
