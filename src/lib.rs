@@ -171,6 +171,7 @@ pub use crate::diff::Diff;
 pub use crate::kmerge_impl::kmerge_by;
 pub use crate::minmax::MinMaxResult;
 pub use crate::peeking_take_while::PeekingNext;
+pub use crate::position_in_impl::{find_position_in, position_in};
 pub use crate::process_results_impl::process_results;
 pub use crate::repeatn::repeat_n;
 #[allow(deprecated)]
@@ -230,6 +231,7 @@ mod peek_nth;
 mod peeking_take_while;
 #[cfg(feature = "use_alloc")]
 mod permutations;
+mod position_in_impl;
 #[cfg(feature = "use_alloc")]
 mod powerset;
 mod process_results_impl;
@@ -2430,6 +2432,50 @@ pub trait Itertools: Iterator {
     {
         self.enumerate().find(|(_, elt)| pred(elt))
     }
+
+    /// Find the position and value of the first element satisfying a predicate.
+    ///
+    /// Ignore elements outside the given range.
+    ///
+    /// The iterator is not advanced past the first element found.
+    ///
+    /// ```
+    /// use itertools::Itertools;
+    ///
+    /// let text = "AbcDef";
+    /// assert_eq!(text.chars().find_position_in(3.., |ch| ch.is_lowercase()), Some((4, 'e')));
+    /// ```
+    fn find_position_in<R, P>(&mut self, range: R, pred: P) -> Option<(usize, Self::Item)>
+    where
+        Self: Sized,
+        P: FnMut(&Self::Item) -> bool,
+        R: core::ops::RangeBounds<usize>,
+    {
+        position_in_impl::find_position_in(self, range, pred)
+    }
+
+    /// Searches for an element in an iterator, returning its index.
+    ///
+    /// Ignore elements outside the given range.
+    ///
+    /// The iterator is not advanced past the first element found.
+    ///
+    /// ```
+    /// use itertools::Itertools;
+    ///
+    /// let text = "AbcDef";
+    /// assert_eq!(text.chars().position_in(3.., |ch| ch.is_lowercase()), Some(4));
+    /// assert_eq!(text.chars().skip(3).position(|ch| ch.is_lowercase()).map(|i| i+3), Some(4));
+    /// ```
+    fn position_in<R, P>(&mut self, range: R, pred: P) -> Option<usize>
+    where
+        Self: Sized,
+        P: FnMut(Self::Item) -> bool,
+        R: core::ops::RangeBounds<usize>,
+    {
+        position_in_impl::position_in(self, range, pred)
+    }
+
     /// Find the value of the first element satisfying a predicate or return the last element, if any.
     ///
     /// The iterator is not advanced past the first element found.
