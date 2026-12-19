@@ -1,6 +1,9 @@
 use alloc::vec::{self, Vec};
 use std::cell::{Cell, RefCell};
+use std::cmp;
 use std::fmt::Debug;
+
+use crate::size_hint::{self, SizeHint};
 
 /// A trait to unify `FnMut` for `ChunkBy` with the chunk key in `IntoChunks`
 trait KeyFunction<A> {
@@ -295,6 +298,36 @@ where
         // It's only useful to track the maximal index
         if self.dropped_group == !0 || client > self.dropped_group {
             self.dropped_group = client;
+        }
+    }
+}
+
+impl<I> GroupInner<usize, I, ChunkIndex>
+where
+    I: Iterator,
+{
+    /// `client`: Index of chunk whose remaining elements are requested
+    fn chunk_size_hint(&self, client: usize) -> SizeHint {
+        if client < self.oldest_buffered_group {
+            (0, Some(0))
+        } else if client < self.top_group
+            || (client == self.top_group && self.buffer.len() > self.top_group - self.bottom_group)
+        {
+            let len = self
+                .buffer
+                .get(client - self.bottom_group)
+                .map_or(0, |buf| buf.len());
+            (len, Some(len))
+        } else if self.done {
+            (0, Some(0))
+        } else {
+            debug_assert!(client == self.top_group);
+            // The iterator yields at most this many more elements of the current chunk.
+            let max_in_chunk = self.key.size - self.key.index;
+            let (low, hi) = self.iter.size_hint();
+            let low = cmp::min(low, max_in_chunk);
+            let hi = hi.map_or(max_in_chunk, |hi| cmp::min(hi, max_in_chunk));
+            size_hint::add_scalar((low, Some(hi)), usize::from(self.current_elt.is_some()))
         }
     }
 }
@@ -669,5 +702,10 @@ where
             return elt;
         }
         self.parent.step(self.index)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let sh = self.parent.inner.borrow().chunk_size_hint(self.index);
+        size_hint::add_scalar(sh, usize::from(self.first.is_some()))
     }
 }
