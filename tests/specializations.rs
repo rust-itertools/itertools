@@ -134,6 +134,24 @@ where
 }
 
 quickcheck! {
+    fn tee_fold(values: Vec<u8>, steps: Vec<bool>, keep_peer: bool) -> () {
+        // Tee cannot be cloned. Replay the same reads on two independent pairs.
+        let pair = || {
+            let (mut first, mut second) = values.iter().tee();
+            for &advance_first in &steps {
+                let reader = if advance_first { &mut first } else { &mut second };
+                reader.next();
+            }
+            (first, keep_peer.then_some(second))
+        };
+        let (first, peer) = pair();
+        let (reference, reference_peer) = pair();
+        let mut items = Vec::new();
+        first.for_each(|x| items.push(x));
+        assert_eq!(items, Unspecialized(reference).collect_vec());
+        itertools::assert_equal(peer.into_iter().flatten(), reference_peer.into_iter().flatten());
+    }
+
     fn interleave(v: Vec<u8>, w: Vec<u8>) -> () {
         test_specializations(&v.iter().interleave(w.iter()));
     }
