@@ -188,6 +188,24 @@ bench_specializations! {
         }
         v.iter().tuple_windows::<(_, _, _, _)>()
     }
+    circular_array_windows2 {
+        {
+            let v = black_box(vec![0; 1024]);
+        }
+        v.iter().circular_array_windows::<2>()
+    }
+    circular_array_windows3 {
+        {
+            let v = black_box(vec![0; 1024]);
+        }
+        v.iter().circular_array_windows::<3>()
+    }
+    circular_array_windows4 {
+        {
+            let v = black_box(vec![0; 1024]);
+        }
+        v.iter().circular_array_windows::<4>()
+    }
     circular_tuple_windows1 {
         ExactSizeIterator
         {
