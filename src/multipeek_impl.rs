@@ -70,12 +70,11 @@ where
         F: FnOnce(&Self::Item) -> bool,
     {
         if self.buf.is_empty() {
-            if let Some(r) = self.peek() {
-                if !accept(r) {
-                    return None;
-                }
+            if let Some(x) = self.iter.next() {
+                self.buf.push_back(x);
             }
-        } else if let Some(r) = self.buf.front() {
+        }
+        if let Some(r) = self.buf.front() {
             if !accept(r) {
                 return None;
             }
