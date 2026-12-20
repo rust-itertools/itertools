@@ -1,7 +1,7 @@
 use crate::size_hint;
 use std::{
     fmt,
-    iter::{DoubleEndedIterator, FusedIterator},
+    iter::{DoubleEndedIterator, Fuse, FusedIterator},
 };
 
 pub fn flatten_ok<I, T, E>(iter: I) -> FlattenOk<I, T, E>
@@ -10,7 +10,7 @@ where
     T: IntoIterator,
 {
     FlattenOk {
-        iter,
+        iter: iter.fuse(),
         inner_front: None,
         inner_back: None,
     }
@@ -26,7 +26,7 @@ where
     I: Iterator<Item = Result<T, E>>,
     T: IntoIterator,
 {
-    iter: I,
+    iter: Fuse<I>,
     inner_front: Option<T::IntoIter>,
     inner_back: Option<T::IntoIter>,
 }

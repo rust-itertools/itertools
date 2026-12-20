@@ -1134,6 +1134,7 @@ pub trait Itertools: Iterator {
 
     /// Return an iterator adaptor that flattens every `Result::Ok` value into
     /// a series of `Result::Ok` values. `Result::Err` values are unchanged.
+    /// Once the source iterator returns `None`, it is considered exhausted.
     ///
     /// This is useful when you have some common error type for your crate and
     /// need to propagate it upwards, but the `Result::Ok` case needs to be flattened.
