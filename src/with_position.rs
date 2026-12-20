@@ -89,6 +89,15 @@ impl<I: Iterator> Iterator for WithPosition<I> {
         Some((Position { is_first, is_last }, item))
     }
 
+    fn nth(&mut self, n: usize) -> Option<Self::Item> {
+        if n > 0 {
+            // Skip without computing a position for each discarded item.
+            self.peekable.nth(n - 1)?;
+            self.handled_first = true;
+        }
+        self.next()
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.peekable.size_hint()
     }
