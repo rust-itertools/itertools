@@ -310,10 +310,23 @@ pub type GroupBy<K, I, F> = ChunkBy<K, I, F>;
 /// no allocations. It needs allocations only if several group iterators
 /// are alive at the same time.
 ///
-/// This type implements [`IntoIterator`] (it is **not** an iterator
-/// itself), because the group iterators need to borrow from this
-/// value. It should be stored in a local variable or temporary and
-/// iterated.
+/// `&ChunkBy` implements [`IntoIterator`]. Each group iterator borrows
+/// from the `ChunkBy`, so pass a reference to functions that take an
+/// `IntoIterator`.
+///
+/// A function can return the `ChunkBy` so its caller can borrow it:
+///
+/// ```
+/// use itertools::{ChunkBy, Itertools};
+///
+/// fn by_parity<I: Iterator<Item = i32>>(items: I) -> ChunkBy<bool, I, impl FnMut(&i32) -> bool> {
+///     items.chunk_by(|n| n % 2 == 0)
+/// }
+///
+/// let groups = by_parity(0..3);
+/// let keys: Vec<_> = groups.into_iter().map(|(even, _)| even).collect();
+/// assert_eq!(keys, [true, false, true]);
+/// ```
 ///
 /// See [`.chunk_by()`](crate::Itertools::chunk_by) for more information.
 #[must_use = "iterator adaptors are lazy and do nothing unless consumed"]
@@ -527,10 +540,9 @@ where
 /// `IntoChunks` behaves just like `ChunkBy`: it is iterable, and
 /// it only buffers if several chunk iterators are alive at the same time.
 ///
-/// This type implements [`IntoIterator`] (it is **not** an iterator
-/// itself), because the chunk iterators need to borrow from this
-/// value. It should be stored in a local variable or temporary and
-/// iterated.
+/// `&IntoChunks` implements [`IntoIterator`]. Each chunk iterator borrows
+/// from the `IntoChunks`, so pass a reference to functions that take an
+/// `IntoIterator`.
 ///
 /// Iterator element type is `Chunk`, each chunk's iterator.
 ///
