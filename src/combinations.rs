@@ -170,9 +170,10 @@ impl<I: Iterator, Idx: PoolIndex<I::Item>> CombinationsGeneric<I, Idx> {
         // Scan from the end, looking for an index to increment
         let mut i: usize = indices.len() - 1;
 
-        // Check if we need to consume more from the iterator
-        if indices[i] == self.pool.len() - 1 {
-            self.pool.get_next(); // may change pool size
+        // A new item extends the current prefix without any carry.
+        if indices[i] == self.pool.len() - 1 && self.pool.get_next() {
+            indices[i] += 1;
+            return false;
         }
 
         while indices[i] == i + self.pool.len() - indices.len() {
@@ -212,12 +213,13 @@ impl<I: Iterator, Idx: PoolIndex<I::Item>> CombinationsGeneric<I, Idx> {
             // With the prefix fixed, every buffered index after the last one
             // gives another combination. Skip that run without polling the source.
             if let Some(last) = self.indices.borrow_mut().last_mut() {
-                let skip = remaining.min(self.pool.len() - 1 - *last);
-                *last += skip;
-                remaining -= skip;
-                if remaining == 0 {
+                let available = self.pool.len() - 1 - *last;
+                if remaining <= available {
+                    *last += remaining;
                     break;
                 }
+                *last += available;
+                remaining -= available;
             }
 
             // At the buffer boundary, either read one more item or carry
