@@ -110,8 +110,19 @@ fn comb_c14(c: &mut Criterion) {
     });
 }
 
+fn comb_nth3(c: &mut Criterion) {
+    c.bench_function("comb nth3", |b| {
+        b.iter(|| {
+            let mut triples = (0..448).combinations(3);
+            while let Some(triple) = triples.nth(999) {
+                black_box(triple);
+            }
+        })
+    });
+}
+
 criterion_group!(
     benches, comb_for1, comb_for2, comb_for3, comb_for4, comb_c1, comb_c2, comb_c3, comb_c4,
-    comb_c14,
+    comb_c14, comb_nth3,
 );
 criterion_main!(benches);
