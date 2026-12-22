@@ -69,13 +69,14 @@ where
     where
         F: FnOnce(&Self::Item) -> bool,
     {
+        // `self.buf.is_empty()` implies `self.index == 0`; fill `self.buf`
+        // directly instead of calling `self.peek()`, which advances `self.index`.
         if self.buf.is_empty() {
-            if let Some(r) = self.peek() {
-                if !accept(r) {
-                    return None;
-                }
+            if let Some(x) = self.iter.next() {
+                self.buf.push_back(x);
             }
-        } else if let Some(r) = self.buf.front() {
+        }
+        if let Some(r) = self.buf.front() {
             if !accept(r) {
                 return None;
             }
