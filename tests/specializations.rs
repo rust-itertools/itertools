@@ -37,6 +37,31 @@ where
     }
 }
 
+#[test]
+fn multipeek_resets_cursor_after_nth() {
+    let mut it = (0..10).multipeek();
+    for i in 0..4 {
+        assert_eq!(it.peek(), Some(&i));
+    }
+    assert_eq!(it.nth(1), Some(1));
+    assert_eq!(it.peek(), Some(&2));
+    assert_eq!(it.nth(3), Some(5));
+    assert_eq!(it.peek(), Some(&6));
+    assert_eq!(it.nth(usize::MAX), None);
+    assert_eq!(it.next(), None);
+}
+
+#[test]
+fn peek_nth_preserves_buffered_mutations_after_nth() {
+    let mut it = itertools::peek_nth(0..10);
+    *it.peek_nth_mut(3).unwrap() = 30;
+    assert_eq!(it.nth(1), Some(1));
+    assert_eq!(it.peek_nth(1), Some(&30));
+    assert_eq!(it.nth(1), Some(30));
+    assert_eq!(it.nth(2), Some(6));
+    assert_eq!(it.next(), Some(7));
+}
+
 fn test_specializations<I>(it: &I)
 where
     I::Item: Eq + Debug + Clone,
