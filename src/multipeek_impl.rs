@@ -95,6 +95,13 @@ where
         self.buf.pop_front().or_else(|| self.iter.next())
     }
 
+    fn nth(&mut self, n: usize) -> Option<Self::Item> {
+        self.index = 0;
+        let buffered = n.min(self.buf.len());
+        self.buf.drain(..buffered);
+        self.buf.pop_front().or_else(|| self.iter.nth(n - buffered))
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         size_hint::add_scalar(self.iter.size_hint(), self.buf.len())
     }
