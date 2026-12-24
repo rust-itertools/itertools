@@ -118,11 +118,17 @@ where
 
     fn count(self) -> usize {
         let Self { vals, state } = self;
+        if let Some(count) = state.fixed_count() {
+            return count;
+        }
         let n = vals.count();
         state.size_hint_for(n).1.unwrap()
     }
 
     fn size_hint(&self) -> SizeHint {
+        if let Some(count) = self.state.fixed_count() {
+            return (count, Some(count));
+        }
         let (mut low, mut upp) = self.vals.size_hint();
         low = self.state.size_hint_for(low).0;
         upp = upp.and_then(|n| self.state.size_hint_for(n).1);
@@ -156,6 +162,15 @@ fn advance(indices: &mut [usize], cycles: &mut [usize]) -> bool {
 }
 
 impl PermutationState {
+    // The empty permutation is yielded once without reading the input.
+    fn fixed_count(&self) -> Option<usize> {
+        match self {
+            Self::Start { k: 0 } => Some(1),
+            Self::End => Some(0),
+            _ => None,
+        }
+    }
+
     fn size_hint_for(&self, n: usize) -> SizeHint {
         // At the beginning, there are `n!/(n-k)!` items to come.
         let at_start = |n, k| {
