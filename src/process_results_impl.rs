@@ -1,3 +1,5 @@
+use std::iter::FusedIterator;
+
 #[cfg(doc)]
 use crate::Itertools;
 
@@ -102,6 +104,8 @@ where
             .unwrap_or_else(|e| e)
     }
 }
+
+impl<I, T, E> FusedIterator for ProcessResults<'_, I, E> where I: FusedIterator<Item = Result<T, E>> {}
 
 /// “Lift” a function of the values of an iterator so that it can process
 /// an iterator of `Result` values instead.

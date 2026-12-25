@@ -2080,6 +2080,25 @@ quickcheck! {
     {
         is_fused(a.fuse().pad_using(100,|_|0))
     }
+
+    fn fused_process_results(a: Iter<i16>) -> bool
+    {
+        fn is_fused_trait<I: std::iter::FusedIterator>(it: I) -> bool {
+            is_fused(it)
+        }
+        let mut unfused_ok = true;
+        let _ = itertools::process_results(a.clone().map(Ok::<i16, i16>), |it| {
+            unfused_ok = is_fused(it);
+        });
+        let mut fused_with_errs = false;
+        let _ = itertools::process_results(
+            a.fuse().map(|x| if x % 3 == 0 { Err(x) } else { Ok(x) }),
+            |it| {
+                fused_with_errs = is_fused_trait(it);
+            },
+        );
+        !unfused_ok && fused_with_errs
+    }
 }
 
 quickcheck! {
