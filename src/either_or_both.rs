@@ -100,15 +100,15 @@ impl<A, B> EitherOrBoth<A, B> {
     /// // On the `Left` variant.
     /// # use itertools::{EitherOrBoth::{Left, Right, Both}, EitherOrBoth};
     /// let x: EitherOrBoth<_, ()> = Left("auf wiedersehen");
-    /// assert_eq!(x.just_left(), Some("auf wiedersehen"));
+    /// assert_eq!(x.just_right(), None);
     ///
     /// // On the `Right` variant.
     /// let x: EitherOrBoth<(), _> = Right("adios");
-    /// assert_eq!(x.just_left(), None);
+    /// assert_eq!(x.just_right(), Some("adios"));
     ///
     /// // On the `Both` variant.
     /// let x = Both("auf wiedersehen", "adios");
-    /// assert_eq!(x.just_left(), None);
+    /// assert_eq!(x.just_right(), None);
     /// ```
     pub fn just_right(self) -> Option<B> {
         match self {
