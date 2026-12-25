@@ -34,12 +34,19 @@ where
     type Item = T;
 
     fn next(&mut self) -> Option<Self::Item> {
+        if self.error.is_err() {
+            return None;
+        }
         let item = self.iter.next();
         self.next_body(item)
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        (0, self.iter.size_hint().1)
+        if self.error.is_err() {
+            (0, Some(0))
+        } else {
+            (0, self.iter.size_hint().1)
+        }
     }
 
     fn fold<B, F>(mut self, init: B, mut f: F) -> B
@@ -47,6 +54,9 @@ where
         Self: Sized,
         F: FnMut(B, Self::Item) -> B,
     {
+        if self.error.is_err() {
+            return init;
+        }
         let error = self.error;
         self.iter
             .try_fold(init, |acc, opt| match opt {
@@ -66,6 +76,9 @@ where
     I: DoubleEndedIterator,
 {
     fn next_back(&mut self) -> Option<Self::Item> {
+        if self.error.is_err() {
+            return None;
+        }
         let item = self.iter.next_back();
         self.next_body(item)
     }
@@ -74,6 +87,9 @@ where
     where
         F: FnMut(B, Self::Item) -> B,
     {
+        if self.error.is_err() {
+            return init;
+        }
         let error = self.error;
         self.iter
             .try_rfold(init, |acc, opt| match opt {

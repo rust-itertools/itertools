@@ -614,14 +614,33 @@ quickcheck! {
         fn helper(it: impl DoubleEndedIterator<Item = Result<u8, u8>> + Clone) {
             macro_rules! check_results_specialized {
                 ($src:expr, |$it:pat| $closure:expr) => {
-                    assert_eq!(
-                        itertools::process_results($src.clone(), |$it| $closure),
-                        itertools::process_results($src.clone(), |i| {
-                            let $it = Unspecialized(i);
-                            $closure
-                        }),
-                    )
-                }
+                    for steps in 0..5 {
+                        assert_eq!(
+                            itertools::process_results($src.clone(), |mut i| {
+                                for step in 0..steps {
+                                    if step % 2 == 0 {
+                                        i.next();
+                                    } else {
+                                        i.next_back();
+                                    }
+                                }
+                                let $it = i;
+                                $closure
+                            }),
+                            itertools::process_results($src.clone(), |mut i| {
+                                for step in 0..steps {
+                                    if step % 2 == 0 {
+                                        i.next();
+                                    } else {
+                                        i.next_back();
+                                    }
+                                }
+                                let $it = Unspecialized(i);
+                                $closure
+                            }),
+                        )
+                    }
+                };
             }
 
             check_results_specialized!(it, |i| i.count());

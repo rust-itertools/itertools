@@ -398,3 +398,84 @@ fn collect_array() {
     let iter = v.iter().cloned();
     assert_eq!(iter.collect_array::<2>(), None);
 }
+
+#[test]
+fn process_results_stops_after_front_err() {
+    let data = [Ok(1), Err("first"), Ok(2), Err("second")];
+    let mut polled = 0;
+    let res = it::process_results(data.iter().copied().inspect(|_| polled += 1), |mut iter| {
+        assert_eq!(iter.next(), Some(1));
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.size_hint(), (0, Some(0)));
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.next_back(), None);
+        assert_eq!(iter.size_hint(), (0, Some(0)));
+    });
+    assert_eq!(res, Err("first"));
+    assert_eq!(polled, 2);
+}
+
+#[test]
+fn process_results_stops_after_back_err() {
+    let data = [Err("first"), Ok(1), Err("second"), Ok(2)];
+    let mut polled = 0;
+    let res = it::process_results(data.iter().copied().inspect(|_| polled += 1), |mut iter| {
+        assert_eq!(iter.next_back(), Some(2));
+        assert_eq!(iter.next_back(), None);
+        assert_eq!(iter.size_hint(), (0, Some(0)));
+        assert_eq!(iter.next_back(), None);
+        assert_eq!(iter.next(), None);
+        assert_eq!(iter.size_hint(), (0, Some(0)));
+    });
+    assert_eq!(res, Err("second"));
+    assert_eq!(polled, 2);
+}
+
+#[test]
+fn process_results_fold_and_rfold_after_err() {
+    let data = [Err("first"), Ok(1), Err("second")];
+
+    let mut visited = 0;
+    let res = it::process_results(data.iter().copied(), |mut iter| {
+        assert_eq!(iter.next(), None);
+        iter.fold(0, |acc, x| {
+            visited += 1;
+            acc + x
+        })
+    });
+    assert_eq!(res, Err("first"));
+    assert_eq!(visited, 0);
+
+    let mut visited = 0;
+    let res = it::process_results(data.iter().copied(), |mut iter| {
+        assert_eq!(iter.next(), None);
+        iter.rfold(0, |acc, x| {
+            visited += 1;
+            acc + x
+        })
+    });
+    assert_eq!(res, Err("first"));
+    assert_eq!(visited, 0);
+
+    let mut visited = 0;
+    let res = it::process_results(data.iter().copied(), |mut iter| {
+        assert_eq!(iter.next_back(), None);
+        iter.fold(0, |acc, x| {
+            visited += 1;
+            acc + x
+        })
+    });
+    assert_eq!(res, Err("second"));
+    assert_eq!(visited, 0);
+
+    let mut visited = 0;
+    let res = it::process_results(data.iter().copied(), |mut iter| {
+        assert_eq!(iter.next_back(), None);
+        iter.rfold(0, |acc, x| {
+            visited += 1;
+            acc + x
+        })
+    });
+    assert_eq!(res, Err("second"));
+    assert_eq!(visited, 0);
+}
