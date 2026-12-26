@@ -66,6 +66,11 @@ where
     ///
     /// Returns true if we've run out of combinations, false otherwise.
     fn increment_indices(&mut self) -> bool {
+        // The empty combination has no successor, regardless of the input.
+        if self.indices.borrow().is_empty() {
+            return true;
+        }
+
         // Check if we need to consume more from the iterator
         // This will run while we increment our first index digit
         self.pool.get_next();
@@ -148,6 +153,9 @@ where
     }
 
     fn count(self) -> usize {
+        if self.indices.borrow().is_empty() {
+            return usize::from(self.first);
+        }
         let Self {
             indices,
             pool,
