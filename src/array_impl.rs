@@ -267,6 +267,26 @@ where
             }
         }
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let hint = self.iter.size_hint();
+        match &self.inner {
+            None => hint,
+            Some(inner) => {
+                // Up to N - 1 windows wrap around. A short input already used
+                // part of the prefix to fill the first window.
+                let remaining = N.saturating_sub(1) - inner.prefix_pos;
+                size_hint::add_scalar(hint, remaining)
+            }
+        }
+    }
+}
+
+impl<I, const N: usize> ExactSizeIterator for CircularArrayWindows<I, N>
+where
+    I: ExactSizeIterator,
+    I::Item: Clone,
+{
 }
 
 impl<I, const N: usize> FusedIterator for CircularArrayWindows<I, N>
