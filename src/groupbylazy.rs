@@ -127,7 +127,12 @@ where
             self.step_buffering(client)
         }
     }
+}
 
+impl<K, I, F> GroupInner<K, I, F>
+where
+    I: Iterator,
+{
     #[inline(never)]
     fn lookup_buffer(&mut self, client: usize) -> Option<I::Item> {
         // if `bufidx` doesn't exist in self.buffer, it might be empty
@@ -136,7 +141,14 @@ where
             return None;
         }
         let elt = self.buffer.get_mut(bufidx).and_then(|queue| queue.next());
-        if elt.is_none() && client == self.oldest_buffered_group {
+        if elt.is_none() {
+            self.finish_buffered_group(client);
+        }
+        elt
+    }
+
+    fn finish_buffered_group(&mut self, client: usize) {
+        if client == self.oldest_buffered_group {
             // FIXME: VecDeque is unfortunately not zero allocation when empty,
             // so we do this job manually.
             // `bottom_group..oldest_buffered_group` is unused, and if it's large enough, erase it.
@@ -161,9 +173,31 @@ where
                 self.bottom_group = self.oldest_buffered_group;
             }
         }
-        elt
     }
 
+    /// Called when a group is dropped
+    fn drop_group(&mut self, client: usize) -> Option<vec::IntoIter<I::Item>> {
+        // It's only useful to track the maximal index
+        if self.dropped_group == !0 || client > self.dropped_group {
+            self.dropped_group = client;
+        }
+
+        // Leave an empty slot so other groups keep their indices. Return the
+        // items so their destructors run after the RefCell borrow ends.
+        let bufidx = client.checked_sub(self.bottom_group)?;
+        let slot = self.buffer.get_mut(bufidx)?;
+        let items = std::mem::replace(slot, Vec::new().into_iter());
+        self.finish_buffered_group(client);
+        Some(items)
+    }
+}
+
+impl<K, I, F> GroupInner<K, I, F>
+where
+    I: Iterator,
+    F: for<'a> KeyFunction<&'a I::Item, Key = K>,
+    K: PartialEq,
+{
     /// Take the next element from the iterator, and set the done
     /// flag if exhausted. Must not be called after done.
     #[inline(always)]
@@ -286,19 +320,6 @@ where
     }
 }
 
-impl<K, I, F> GroupInner<K, I, F>
-where
-    I: Iterator,
-{
-    /// Called when a group is dropped
-    fn drop_group(&mut self, client: usize) {
-        // It's only useful to track the maximal index
-        if self.dropped_group == !0 || client > self.dropped_group {
-            self.dropped_group = client;
-        }
-    }
-}
-
 #[deprecated(note = "Use `ChunkBy` instead", since = "0.13.0")]
 /// See [`ChunkBy`](crate::structs::ChunkBy).
 pub type GroupBy<K, I, F> = ChunkBy<K, I, F>;
@@ -374,7 +395,7 @@ where
 
     /// `client`: Index of group
     fn drop_group(&self, client: usize) {
-        self.inner.borrow_mut().drop_group(client);
+        let _items = self.inner.borrow_mut().drop_group(client);
     }
 }
 
@@ -573,7 +594,7 @@ where
 
     /// `client`: Index of chunk
     fn drop_group(&self, client: usize) {
-        self.inner.borrow_mut().drop_group(client);
+        let _items = self.inner.borrow_mut().drop_group(client);
     }
 }
 
