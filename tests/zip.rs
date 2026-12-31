@@ -42,6 +42,12 @@ fn test_double_ended_zip_longest() {
 }
 
 #[test]
+#[should_panic(expected = "itertools: .zip_eq() reached end of one iterator before the other")]
+fn zip_eq_fold_panics_when_b_is_longer() {
+    (0..2).zip_eq(0..3).fold((), |(), _| ());
+}
+
+#[test]
 fn test_double_ended_zip() {
     let xs = [1, 2, 3, 4, 5, 6];
     let ys = [1, 2, 3, 7];
