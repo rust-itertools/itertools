@@ -56,6 +56,21 @@ where
     fn size_hint(&self) -> (usize, Option<usize>) {
         size_hint::min(self.a.size_hint(), self.b.size_hint())
     }
+
+    fn fold<B, F>(self, init: B, mut f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        let Self { a, mut b } = self;
+        let acc = a.fold(init, |acc, a| match b.next() {
+            Some(b) => f(acc, (a, b)),
+            None => panic!("itertools: .zip_eq() reached end of one iterator before the other"),
+        });
+        if b.next().is_some() {
+            panic!("itertools: .zip_eq() reached end of one iterator before the other")
+        }
+        acc
+    }
 }
 
 impl<I, J> DoubleEndedIterator for ZipEq<I, J>
