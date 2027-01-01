@@ -1035,6 +1035,24 @@ fn chunk_by() {
 }
 
 #[test]
+fn chunk_by_buffers_last_group_on_exhaustion() {
+    let chunks = (0..11).chunk_by(|n| n / 4);
+    let mut groups = chunks.into_iter().map(|(_, group)| group);
+    it::assert_equal(groups.next().unwrap(), 0..4);
+
+    let mut middle = groups.next().unwrap();
+    assert_eq!(middle.next(), Some(4));
+    let mut last = groups.next().unwrap();
+    assert_eq!(last.next(), Some(8));
+    assert_eq!(last.next(), Some(9));
+
+    // Exhausting the outer iterator buffers the rest of the current group.
+    assert!(groups.next().is_none());
+    it::assert_equal(last, 10..11);
+    it::assert_equal(middle, 5..8);
+}
+
+#[test]
 fn chunk_by_lazy_2() {
     let data = [0, 1];
     let chunks = data.iter().chunk_by(|k| *k);
