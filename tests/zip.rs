@@ -48,6 +48,19 @@ fn zip_eq_fold_panics_when_b_is_longer() {
 }
 
 #[test]
+fn multizip_fold_stops_at_first_exhausted_input() {
+    let mut first = (0..2).chain(2..5);
+    let mut last = 10..15;
+    let mut zipped = multizip((&mut first, 0..2, &mut last));
+
+    assert_eq!(zipped.next(), Some((0, 0, 10)));
+    let sum = zipped.fold(0, |acc, (a, b, c)| acc + a + b + c);
+    assert_eq!(sum, 13);
+    assert_eq!(first.next(), Some(3));
+    assert_eq!(last.next(), Some(12));
+}
+
+#[test]
 fn test_double_ended_zip() {
     let xs = [1, 2, 3, 4, 5, 6];
     let ys = [1, 2, 3, 7];
