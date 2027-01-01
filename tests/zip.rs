@@ -61,6 +61,23 @@ fn multizip_fold_stops_at_first_exhausted_input() {
 }
 
 #[test]
+fn multizip_rfold_aligns_remaining_inputs() {
+    let mut first = 0..6;
+    let mut last = 10..17;
+    let mut zipped = multizip((&mut first, 20..24, &mut last));
+    assert_eq!(zipped.next(), Some((0, 20, 10)));
+
+    let rows = zipped.rfold(Vec::new(), |mut rows, row| {
+        rows.push(row);
+        rows
+    });
+
+    assert_eq!(rows, [(3, 23, 13), (2, 22, 12), (1, 21, 11)]);
+    assert_eq!(first.next(), None);
+    assert_eq!(last.next(), None);
+}
+
+#[test]
 fn test_double_ended_zip() {
     let xs = [1, 2, 3, 4, 5, 6];
     let ys = [1, 2, 3, 7];

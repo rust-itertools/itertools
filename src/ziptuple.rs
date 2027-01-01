@@ -121,6 +121,22 @@ macro_rules! impl_zip_iter {
                     _ => None,
                 }
             }
+
+            fn rfold<Acc, Fold>(mut self, mut acc: Acc, mut f: Fold) -> Acc
+            where
+                Fold: FnMut(Acc, Self::Item) -> Acc,
+            {
+                // The first next_back aligns the inputs. Each subsequent
+                // tuple takes one item from every input, keeping them aligned.
+                if let Some(first) = self.next_back() {
+                    acc = f(acc, first);
+                    let ($(ref mut $B,)*) = self.t;
+                    while let ($(Some($B),)*) = ($($B.next_back(),)*) {
+                        acc = f(acc, ($($B,)*));
+                    }
+                }
+                acc
+            }
         }
     );
 
