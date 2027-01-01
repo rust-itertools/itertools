@@ -66,8 +66,31 @@ mod specialization {
     }
 }
 
+fn tee(c: &mut Criterion) {
+    c.bench_function("tee/fold both readers in sequence", |b| {
+        b.iter(|| {
+            let (first, second) = (0..1024).tee();
+            first.for_each(|x| {
+                criterion::black_box(x);
+            });
+            second.for_each(|x| {
+                criterion::black_box(x);
+            });
+        })
+    });
+    c.bench_function("tee/fold sole reader", |b| {
+        b.iter(|| {
+            let (first, _) = (0..1024).tee();
+            first.for_each(|x| {
+                criterion::black_box(x);
+            });
+        })
+    });
+}
+
 criterion_group!(
     benches,
+    tee,
     specialization::intersperse::external,
     specialization::intersperse::internal_specialized,
     specialization::intersperse::internal_unspecialized,

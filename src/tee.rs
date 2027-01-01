@@ -72,6 +72,33 @@ where
         }
     }
 
+    fn fold<B, F>(self, init: B, mut f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        match Rc::try_unwrap(self.rcbuffer) {
+            Ok(buffer) => {
+                let mut buffer = buffer.into_inner();
+                if buffer.owner != self.id {
+                    buffer.backlog.clear();
+                }
+                buffer.backlog.into_iter().chain(buffer.iter).fold(init, f)
+            }
+            Err(rcbuffer) => {
+                // The other half may advance inside the callback.
+                let shared = Tee {
+                    rcbuffer,
+                    id: self.id,
+                };
+                let mut acc = init;
+                for item in shared {
+                    acc = f(acc, item);
+                }
+                acc
+            }
+        }
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         let buffer = self.rcbuffer.borrow();
         let sh = buffer.iter.size_hint();
