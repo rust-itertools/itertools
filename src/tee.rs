@@ -62,6 +62,13 @@ where
                 some_elt => return some_elt,
             }
         }
+        if Rc::strong_count(&self.rcbuffer) == 1 {
+            // No reader can use the queue again. Free its storage even if we just drained it.
+            if buffer.backlog.capacity() != 0 {
+                buffer.backlog = VecDeque::new();
+            }
+            return buffer.iter.next();
+        }
         match buffer.iter.next() {
             None => None,
             Some(elt) => {
