@@ -1107,6 +1107,39 @@ fn chunk_by_lazy_3() {
 }
 
 #[test]
+fn chunk_by_drops_buffered_items_out_of_order() {
+    use std::rc::Rc;
+
+    let live = Rc::new(());
+    let groups = (0..9).map(|i| (i, live.clone())).chunk_by(|(i, _)| i / 3);
+    let mut iter = groups.into_iter();
+    let (_, first) = iter.next().unwrap();
+    let (_, middle) = iter.next().unwrap();
+    let (_, last) = iter.next().unwrap();
+    assert!(iter.next().is_none());
+
+    drop(middle);
+    assert_eq!(Rc::strong_count(&live), 1 + 6);
+    it::assert_equal(first.map(|(i, _)| i), 0..3);
+    it::assert_equal(last.map(|(i, _)| i), 6..9);
+    assert_eq!(Rc::strong_count(&live), 1);
+}
+
+#[test]
+fn chunks_release_unread_items_on_drop() {
+    use std::rc::Rc;
+
+    let live = Rc::new(());
+    let chunks = (0..24).map(|_| live.clone()).chunks(3);
+    let mut iter = chunks.into_iter();
+    while let Some(first) = iter.next() {
+        let second = iter.next().unwrap();
+        drop((first, second));
+    }
+    assert_eq!(Rc::strong_count(&live), 1);
+}
+
+#[test]
 fn chunks() {
     let data = [0, 0, 0, 1, 1, 0, 0, 2, 2, 3, 3];
     let grouper = data.iter().chunks(3);
