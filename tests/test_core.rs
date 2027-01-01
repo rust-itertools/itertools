@@ -398,3 +398,31 @@ fn collect_array() {
     let iter = v.iter().cloned();
     assert_eq!(iter.collect_array::<2>(), None);
 }
+
+#[test]
+fn coalesce_size_hint_after_input_gap() {
+    struct Gapped<'a>(&'a [Option<u8>]);
+
+    impl Iterator for Gapped<'_> {
+        type Item = u8;
+
+        fn next(&mut self) -> Option<u8> {
+            let (item, rest) = self.0.split_first()?;
+            self.0 = rest;
+            *item
+        }
+
+        fn size_hint(&self) -> (usize, Option<usize>) {
+            let len = self.0.iter().take_while(|item| item.is_some()).count();
+            (len, Some(len))
+        }
+    }
+
+    let mut coalesced =
+        Gapped(&[Some(1), Some(2), None, Some(3)]).coalesce(|left, right| Err((left, right)));
+    assert_eq!(coalesced.next(), Some(1));
+    assert_eq!(coalesced.size_hint(), (1, Some(1)));
+    assert_eq!(coalesced.next(), Some(2));
+    assert_eq!(coalesced.size_hint(), (0, Some(0)));
+    assert_eq!(coalesced.next(), None);
+}
