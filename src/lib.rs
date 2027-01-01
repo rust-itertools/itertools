@@ -4593,12 +4593,15 @@ pub trait Itertools: Iterator {
     /// Return the position of the maximum element in the iterator.
     ///
     /// If several elements are equally maximum, the position of the
-    /// last of them is returned.
+    /// last of them is returned. To get the position of the first of them,
+    /// wrap the elements in [`Reverse`](std::cmp::Reverse) and call
+    /// [`position_min`](Itertools::position_min) instead.
     ///
     /// # Examples
     ///
     /// ```
     /// use itertools::Itertools;
+    /// use std::cmp::Reverse;
     ///
     /// let a: [i32; 0] = [];
     /// assert_eq!(a.iter().position_max(), None);
@@ -4608,6 +4611,7 @@ pub trait Itertools: Iterator {
     ///
     /// let a = [1, 1, -1, -1];
     /// assert_eq!(a.iter().position_max(), Some(1));
+    /// assert_eq!(a.iter().map(Reverse).position_min(), Some(0));
     /// ```
     fn position_max(self) -> Option<usize>
     where
@@ -4681,12 +4685,15 @@ pub trait Itertools: Iterator {
     /// Return the position of the minimum element in the iterator.
     ///
     /// If several elements are equally minimum, the position of the
-    /// first of them is returned.
+    /// first of them is returned. To get the position of the last of them,
+    /// wrap the elements in [`Reverse`](std::cmp::Reverse) and call
+    /// [`position_max`](Itertools::position_max) instead.
     ///
     /// # Examples
     ///
     /// ```
     /// use itertools::Itertools;
+    /// use std::cmp::Reverse;
     ///
     /// let a: [i32; 0] = [];
     /// assert_eq!(a.iter().position_min(), None);
@@ -4696,6 +4703,7 @@ pub trait Itertools: Iterator {
     ///
     /// let a = [1, 1, -1, -1];
     /// assert_eq!(a.iter().position_min(), Some(2));
+    /// assert_eq!(a.iter().map(Reverse).position_max(), Some(3));
     /// ```
     fn position_min(self) -> Option<usize>
     where
