@@ -555,6 +555,14 @@ bench_specializations! {
         }
         itertools::multizip((&v1, &v2, &v3))
     }
+    multizip_chain {
+        {
+            let v1 = black_box(vec![0; 512]);
+            let v2 = black_box(vec![0; 1024]);
+            let v3 = black_box(vec![0; 1024]);
+        }
+        itertools::multizip((v1.iter().chain(&v1), &v2, &v3))
+    }
     izip {
         DoubleEndedIterator
         ExactSizeIterator
