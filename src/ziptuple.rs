@@ -79,6 +79,8 @@ macro_rules! impl_zip_iter {
                 Some(($($B,)*))
             }
 
+            impl_zip_iter!(@fold $($B),*);
+
             fn size_hint(&self) -> (usize, Option<usize>)
             {
                 let sh = (usize::MAX, None);
@@ -121,6 +123,27 @@ macro_rules! impl_zip_iter {
             }
         }
     );
+
+    (@fold $first:ident $(, $rest:ident)*) => {
+        fn fold<Acc, Fold>(mut self, init: Acc, mut f: Fold) -> Acc
+        where
+            Fold: FnMut(Acc, Self::Item) -> Acc,
+        {
+            let ($first, $($rest,)*) = &mut self.t;
+            let result: Result<Acc, Acc> = $first.try_fold(init, |acc, $first| {
+                $(
+                    let $rest = match $rest.next() {
+                        Some(item) => item,
+                        None => return Err(acc),
+                    };
+                )*
+                Ok(f(acc, ($first, $($rest,)*)))
+            });
+            match result {
+                Ok(acc) | Err(acc) => acc,
+            }
+        }
+    };
 }
 
 impl_zip_iter!(A);
