@@ -133,6 +133,25 @@ where
     }
 }
 
+#[test]
+fn combinations_nth_across_runs() {
+    let mut it = (0..12).array_combinations::<3>();
+    let mut reference = Unspecialized(it.clone());
+    for skip in [5, 3, 0, 1, 42, 100, usize::MAX] {
+        assert_eq!(it.nth(skip), reference.nth(skip));
+        assert_eq!(it.n(), reference.0.n());
+        assert_eq!(it.size_hint(), reference.0.size_hint());
+    }
+
+    // Powerset uses the number of successful steps to skip across lengths.
+    let mut it = (0..10).powerset();
+    let mut reference = Unspecialized(it.clone());
+    for skip in [0, 25, 200, 500, usize::MAX] {
+        assert_eq!(it.nth(skip), reference.nth(skip));
+        assert_eq!(it.size_hint(), reference.0.size_hint());
+    }
+}
+
 quickcheck! {
     fn interleave(v: Vec<u8>, w: Vec<u8>) -> () {
         test_specializations(&v.iter().interleave(w.iter()));
