@@ -1162,6 +1162,36 @@ quickcheck! {
         }
         true
     }
+
+    fn correct_chunks_lazy_size_hint(a: Iter<u16>, size: u8) -> bool {
+        let size = max(size, 1) as usize;
+        let chunks = a.chunks(size);
+        let result = chunks.into_iter().all(correct_size_hint);
+        result
+    }
+
+    fn correct_chunks_lazy_size_hint_buffered(a: Iter<u16>, size: u8) -> bool {
+        let size = max(size, 1) as usize;
+        let chunks = a.chunks(size);
+        let buffered = chunks.into_iter().collect_vec();
+        let result = buffered.into_iter().all(correct_size_hint);
+        result
+    }
+
+    fn exact_chunks_lazy_size_hint(a: Iter<u16, Exact>, size: u8) -> bool {
+        let size = max(size, 1) as usize;
+        let chunks = a.chunks(size);
+        let result = chunks.into_iter().all(exact_size_for_this);
+        result
+    }
+
+    fn exact_chunks_lazy_size_hint_buffered(a: Iter<u16, Exact>, size: u8) -> bool {
+        let size = max(size, 1) as usize;
+        let chunks = a.chunks(size);
+        let buffered = chunks.into_iter().collect_vec();
+        let result = buffered.into_iter().all(exact_size_for_this);
+        result
+    }
 }
 
 // tuple iterators
