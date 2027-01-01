@@ -399,6 +399,24 @@ macro_rules! quickcheck {
 }
 
 quickcheck! {
+    fn peeking_find_or_last(values: Vec<u8>, threshold: u8) -> () {
+        let mut expected = values.iter();
+        let result = expected.by_ref().find_or_last(|&&x| x >= threshold);
+        let mut iter = values.iter().peekable();
+        let mut checked = Vec::new();
+        let actual = iter.peeking_find_or_last(|&&x| {
+            checked.push(x);
+            x >= threshold
+        });
+
+        assert_eq!(actual, result);
+        assert!(iter.eq(expected));
+        let candidates = &values[..values.len().saturating_sub(1)];
+        let calls = candidates.iter().position(|&x| x >= threshold)
+            .map_or(candidates.len(), |i| i + 1);
+        assert_eq!(checked, &candidates[..calls]);
+    }
+
 
     fn size_product(a: Iter<u16>, b: Iter<u16>) -> bool {
         correct_size_hint(a.cartesian_product(b))
