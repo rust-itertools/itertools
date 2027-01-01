@@ -122,21 +122,7 @@ macro_rules! impl_zip_iter {
                 }
             }
 
-            fn rfold<Acc, Fold>(mut self, mut acc: Acc, mut f: Fold) -> Acc
-            where
-                Fold: FnMut(Acc, Self::Item) -> Acc,
-            {
-                // The first next_back aligns the inputs. Each subsequent
-                // tuple takes one item from every input, keeping them aligned.
-                if let Some(first) = self.next_back() {
-                    acc = f(acc, first);
-                    let ($(ref mut $B,)*) = self.t;
-                    while let ($(Some($B),)*) = ($($B.next_back(),)*) {
-                        acc = f(acc, ($($B,)*));
-                    }
-                }
-                acc
-            }
+            impl_zip_iter!(@rfold $($B),*);
         }
     );
 
@@ -157,6 +143,39 @@ macro_rules! impl_zip_iter {
             });
             match result {
                 Ok(acc) | Err(acc) => acc,
+            }
+        }
+    };
+
+    (@rfold $first:ident $(, $rest:ident)*) => {
+        fn rfold<Acc, Fold>(mut self, init: Acc, mut f: Fold) -> Acc
+        where
+            Fold: FnMut(Acc, Self::Item) -> Acc,
+        {
+            // The first next_back trims each input to the shortest length.
+            let acc = match self.next_back() {
+                Some(row) => f(init, row),
+                None => return init,
+            };
+            let ($first, $($rest,)*) = &mut self.t;
+            let result: Result<Acc, Acc> = $first.try_rfold(acc, |acc, $first| {
+                // next_back polls all inputs before checking for exhaustion.
+                $(let $rest = $rest.next_back();)*
+                $(
+                    let $rest = match $rest {
+                        Some(item) => item,
+                        None => return Err(acc),
+                    };
+                )*
+                Ok(f(acc, ($first, $($rest,)*)))
+            });
+            match result {
+                Ok(acc) => {
+                    // next_back polls every input even after the first returns None.
+                    $(let _ = $rest.next_back();)*
+                    acc
+                }
+                Err(acc) => acc,
             }
         }
     };

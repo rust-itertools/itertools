@@ -78,6 +78,17 @@ fn multizip_rfold_aligns_remaining_inputs() {
 }
 
 #[test]
+fn multizip_rfold_polls_remaining_inputs_at_the_end() {
+    let mut inner = 0..4;
+    let last = multizip((&mut inner, 0..2)).rev();
+    let count = multizip((0..2, last)).rfold(0, |n, _| n + 1);
+
+    assert_eq!(count, 2);
+    // The final next_back on last consumes 2 before its second input ends.
+    assert_eq!(inner.next(), Some(3));
+}
+
+#[test]
 fn test_double_ended_zip() {
     let xs = [1, 2, 3, 4, 5, 6];
     let ys = [1, 2, 3, 7];
