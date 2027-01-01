@@ -429,26 +429,50 @@ where
     where
         G: FnMut(Acc, Self::Item) -> Acc,
     {
-        // use a split loop to handle the loose a_cur as well as avoiding to
-        // clone b_orig at the end.
         let Self {
             mut a,
             a_cur,
             mut b,
             b_orig,
         } = self;
-        if let Some(mut elt_a) = a_cur.unwrap_or_else(|| a.next()) {
-            loop {
-                accum = b.fold(accum, |acc, elt| f(acc, (elt_a.clone(), elt)));
 
-                // we can only continue iterating a if we had a first element;
-                if let Some(next_elt_a) = a.next() {
-                    b = b_orig.clone();
-                    elt_a = next_elt_a;
-                } else {
-                    break;
+        // Finish any partially consumed row, or pull the first element of `b`
+        // before pulling from `a` so `fold` matches `next` when `b` is empty or
+        // either inner iterator is not fused.
+        match a_cur {
+            Some(Some(elt_a)) => {
+                accum = b.fold(accum, |acc, elt| f(acc, (elt_a.clone(), elt)));
+            }
+            Some(None) => {
+                if b.next().is_some() {
+                    return accum;
                 }
             }
+            None => {
+                if let Some(first_b) = b.next() {
+                    match a.next() {
+                        Some(elt_a) => {
+                            accum = f(accum, (elt_a.clone(), first_b));
+                            accum = b.fold(accum, |acc, elt| f(acc, (elt_a.clone(), elt)));
+                        }
+                        None => return accum,
+                    }
+                }
+            }
+        }
+
+        loop {
+            let mut b = b_orig.clone();
+            let first_b = match b.next() {
+                Some(elt_b) => elt_b,
+                None => break,
+            };
+            let elt_a = match a.next() {
+                Some(elt_a) => elt_a,
+                None => break,
+            };
+            accum = f(accum, (elt_a.clone(), first_b));
+            accum = b.fold(accum, |acc, elt| f(acc, (elt_a.clone(), elt)));
         }
         accum
     }
