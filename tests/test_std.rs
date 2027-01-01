@@ -1170,6 +1170,19 @@ fn combinations() {
 }
 
 #[test]
+fn combinations_fold_after_nth() {
+    let mut pairs = (0..5).array_combinations::<2>();
+    assert_eq!(pairs.nth(4), Some([1, 2]));
+
+    // Finish the buffered prefix, then carry into the next two prefixes.
+    let rest = pairs.fold(Vec::new(), |mut acc, pair| {
+        acc.push(pair);
+        acc
+    });
+    assert_eq!(rest, [[1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]);
+}
+
+#[test]
 fn combinations_of_too_short() {
     for i in 1..10 {
         assert!((0..0).combinations(i).next().is_none());
@@ -1181,6 +1194,9 @@ fn combinations_of_too_short() {
 fn combinations_zero() {
     it::assert_equal((1..3).combinations(0), vec![vec![]]);
     it::assert_equal((0..0).combinations(0), vec![vec![]]);
+
+    let empty = (0..3).array_combinations::<0>();
+    assert_eq!(empty.fold(0, |n, []| n + 1), 1);
 }
 
 fn binomial(n: usize, k: usize) -> usize {

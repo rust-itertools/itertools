@@ -241,6 +241,33 @@ where
         self.try_nth(n).ok()
     }
 
+    fn fold<Acc, F>(mut self, mut acc: Acc, mut f: F) -> Acc
+    where
+        F: FnMut(Acc, Self::Item) -> Acc,
+    {
+        match self.next() {
+            Some(item) => acc = f(acc, item),
+            None => return acc,
+        }
+        if self.k() == 0 {
+            return acc;
+        }
+
+        let last = self.k() - 1;
+        loop {
+            // For a fixed prefix, the last index can visit the rest of the
+            // buffer without advancing the source or checking for a carry.
+            for i in self.indices.borrow()[last] + 1..self.n() {
+                self.indices.borrow_mut()[last] = i;
+                acc = f(acc, self.indices.extract_item(&self.pool));
+            }
+            if self.increment_indices() {
+                return acc;
+            }
+            acc = f(acc, self.indices.extract_item(&self.pool));
+        }
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         let (mut low, mut upp) = self.pool.size_hint();
         low = remaining_for(low, self.first, self.indices.borrow()).unwrap_or(usize::MAX);
