@@ -718,7 +718,7 @@ fn permutations_slice(c: &mut Criterion) {
     let v = (0..PERM_COUNT).collect_vec();
 
     c.bench_function("permutations slice", move |b| {
-        b.iter(|| for _ in v.as_slice().iter().permutations(PERM_COUNT) {})
+        b.iter(|| for _ in v.iter().permutations(PERM_COUNT) {})
     });
 }
 
