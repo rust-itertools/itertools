@@ -113,7 +113,11 @@ where
                  self.top_group,
                  self.buffer.iter().map(|elt| elt.len()).format(", "));
         */
-        if client < self.oldest_buffered_group {
+        // Buffering advances top_group unless the source is exhausted.
+        // The active group can therefore skip the buffer checks.
+        if client == self.top_group && !self.done {
+            self.step_current()
+        } else if client < self.oldest_buffered_group {
             None
         } else if client < self.top_group
             || (client == self.top_group && self.buffer.len() > self.top_group - self.bottom_group)
@@ -121,8 +125,6 @@ where
             self.lookup_buffer(client)
         } else if self.done {
             None
-        } else if self.top_group == client {
-            self.step_current()
         } else {
             self.step_buffering(client)
         }
