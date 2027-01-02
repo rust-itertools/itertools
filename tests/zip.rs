@@ -48,6 +48,18 @@ fn zip_eq_fold_panics_when_b_is_longer() {
 }
 
 #[test]
+#[should_panic(expected = "itertools: .zip_eq() reached end of one iterator before the other")]
+fn zip_eq_rfold_panics_when_b_is_longer() {
+    (0..2).zip_eq(0..3).rfold((), |(), _| ());
+}
+
+#[test]
+#[should_panic(expected = "itertools: .zip_eq() reached end of one iterator before the other")]
+fn zip_eq_rfold_panics_when_a_is_longer() {
+    (0..3).zip_eq(0..2).rfold((), |(), _| ());
+}
+
+#[test]
 fn multizip_fold_stops_at_first_exhausted_input() {
     let mut first = (0..2).chain(2..5);
     let mut last = 10..15;

@@ -345,7 +345,9 @@ quickcheck! {
     }
 
     fn zip_eq(a: Vec<u8>) -> () {
-        test_specializations(&a.iter().zip_eq(a.iter().rev()))
+        let it = a.iter().zip_eq(a.iter().rev());
+        test_specializations(&it);
+        test_double_ended_specializations(&it);
     }
 
     fn multizip(a: Vec<u8>) -> () {

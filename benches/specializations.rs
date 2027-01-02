@@ -539,11 +539,20 @@ bench_specializations! {
         xs.iter().zip_longest(ys.iter())
     }
     zip_eq {
+        DoubleEndedIterator
         ExactSizeIterator
         {
             let v = black_box(vec![0; 1024]);
         }
         v.iter().zip_eq(v.iter().rev())
+    }
+    zip_eq_chain {
+        DoubleEndedIterator
+        {
+            let xs = black_box(vec![0; 512]);
+            let ys = black_box(vec![0; 1024]);
+        }
+        xs.iter().chain(&xs).zip_eq(&ys)
     }
     multizip {
         DoubleEndedIterator
