@@ -157,26 +157,13 @@ macro_rules! impl_zip_iter {
                 Some(row) => f(init, row),
                 None => return init,
             };
-            let ($first, $($rest,)*) = &mut self.t;
-            let result: Result<Acc, Acc> = $first.try_rfold(acc, |acc, $first| {
-                // next_back polls all inputs before checking for exhaustion.
-                $(let $rest = $rest.next_back();)*
-                $(
-                    let $rest = match $rest {
-                        Some(item) => item,
-                        None => return Err(acc),
-                    };
-                )*
-                Ok(f(acc, ($first, $($rest,)*)))
+            let ($first, $(mut $rest,)*) = self.t;
+            let acc = $first.rfold(acc, |acc, $first| {
+                f(acc, ($first, $($rest.next_back().unwrap(),)*))
             });
-            match result {
-                Ok(acc) => {
-                    // next_back polls every input even after the first returns None.
-                    $(let _ = $rest.next_back();)*
-                    acc
-                }
-                Err(acc) => acc,
-            }
+            // next_back polls every input even after the first returns None.
+            $(let _ = $rest.next_back();)*
+            acc
         }
     };
 }
