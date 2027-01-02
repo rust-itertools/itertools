@@ -121,6 +121,8 @@ macro_rules! impl_zip_iter {
                     _ => None,
                 }
             }
+
+            impl_zip_iter!(@rfold $($B),*);
         }
     );
 
@@ -142,6 +144,26 @@ macro_rules! impl_zip_iter {
             match result {
                 Ok(acc) | Err(acc) => acc,
             }
+        }
+    };
+
+    (@rfold $first:ident $(, $rest:ident)*) => {
+        fn rfold<Acc, Fold>(mut self, init: Acc, mut f: Fold) -> Acc
+        where
+            Fold: FnMut(Acc, Self::Item) -> Acc,
+        {
+            // The first next_back trims each input to the shortest length.
+            let acc = match self.next_back() {
+                Some(row) => f(init, row),
+                None => return init,
+            };
+            let ($first, $(mut $rest,)*) = self.t;
+            let acc = $first.rfold(acc, |acc, $first| {
+                f(acc, ($first, $($rest.next_back().unwrap(),)*))
+            });
+            // next_back polls every input even after the first returns None.
+            $(let _ = $rest.next_back();)*
+            acc
         }
     };
 }
