@@ -146,6 +146,13 @@ quickcheck! {
         test_specializations(&v.iter().batching(Iterator::next));
     }
 
+    fn circular_array_windows(v: Vec<u8>) -> () {
+        test_specializations(&v.iter().circular_array_windows::<0>());
+        test_specializations(&v.iter().circular_array_windows::<1>());
+        test_specializations(&v.iter().circular_array_windows::<2>());
+        test_specializations(&v.iter().circular_array_windows::<5>());
+    }
+
     fn array_windows(v: Vec<u8>) -> () {
         test_specializations(&v.iter().array_windows::<0>());
         test_specializations(&v.iter().array_windows::<1>());
