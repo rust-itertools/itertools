@@ -1183,6 +1183,44 @@ fn combinations_zero() {
     it::assert_equal((0..0).combinations(0), vec![vec![]]);
 }
 
+#[test]
+fn combinations_zero_count_preserves_source() {
+    let mut source = 0..3;
+    assert_eq!(source.by_ref().combinations(0).count(), 1);
+    assert_eq!(source.next(), Some(0));
+
+    let mut it = source.by_ref().combinations(0);
+    assert_eq!(it.next(), Some(vec![]));
+    assert_eq!(it.count(), 0);
+    assert_eq!(source.next(), Some(1));
+
+    let mut arr_source = 0..3;
+    assert_eq!(arr_source.by_ref().array_combinations::<0>().count(), 1);
+    assert_eq!(arr_source.next(), Some(0));
+
+    let mut arr = arr_source.by_ref().array_combinations::<0>();
+    assert_eq!(arr.next(), Some([]));
+    assert_eq!(arr.count(), 0);
+    assert_eq!(arr_source.next(), Some(1));
+}
+
+#[test]
+fn combinations_zero_infinite_source() {
+    let mut it = std::iter::repeat(()).combinations(0);
+    assert_eq!(it.size_hint(), (1, Some(1)));
+    assert_eq!(it.clone().count(), 1);
+    assert_eq!(it.next(), Some(vec![]));
+    assert_eq!(it.size_hint(), (0, Some(0)));
+    assert_eq!(it.count(), 0);
+
+    let mut arr = std::iter::repeat(()).array_combinations::<0>();
+    assert_eq!(arr.size_hint(), (1, Some(1)));
+    assert_eq!(arr.clone().count(), 1);
+    assert_eq!(arr.next(), Some([]));
+    assert_eq!(arr.size_hint(), (0, Some(0)));
+    assert_eq!(arr.count(), 0);
+}
+
 fn binomial(n: usize, k: usize) -> usize {
     it::checked_binomial(n, k).unwrap()
 }

@@ -242,6 +242,10 @@ where
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
+        if self.k() == 0 {
+            let remaining = usize::from(self.first);
+            return (remaining, Some(remaining));
+        }
         let (mut low, mut upp) = self.pool.size_hint();
         low = remaining_for(low, self.first, self.indices.borrow()).unwrap_or(usize::MAX);
         upp = upp.and_then(|upp| remaining_for(upp, self.first, self.indices.borrow()));
@@ -250,6 +254,9 @@ where
 
     #[inline]
     fn count(self) -> usize {
+        if self.k() == 0 {
+            return usize::from(self.first);
+        }
         self.n_and_count().1
     }
 }
