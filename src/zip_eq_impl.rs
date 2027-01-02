@@ -87,6 +87,13 @@ where
             }
         }
     }
+
+    fn rfold<B, F>(self, init: B, f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        zip_eq(self.a.rev(), self.b.rev()).fold(init, f)
+    }
 }
 
 impl<I, J> ExactSizeIterator for ZipEq<I, J>
